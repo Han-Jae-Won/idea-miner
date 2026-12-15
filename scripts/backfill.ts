@@ -1,0 +1,71 @@
+/**
+ * 전체 백필: 목록 1페이지 ~ 마지막 페이지를 훑고, 그다음 본문을 하나씩 채운다.
+ * 중간에 끊겨도 다시 실행하면 이어서 진행한다 (진행 상태는 Supabase crawl_state에 저장).
+ *
+ *   npm run backfill            # 목록 + 본문
+ *   npm run backfill -- list    # 목록만
+ *   npm run backfill -- details # 본문만
+ *   npm run backfill -- retry   # 실패했던 본문 다시 시도
+ *
+ * 환경변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (.env.local), CRAWL_DELAY_MS(기본 2000)
+ */
+import { clearDetailErrors, collectDetail, DELAY_MS, getState, pendingDetailIds, setState, upsertListItems } from "../src/lib/collect";
+import { fetchListPage, sleep } from "../src/lib/okky/client";
+
+const mode = process.argv[2] ?? "all";
+let stop = false;
+process.on("SIGINT", () => {
+  console.log("\n중단 요청 — 현재 요청까지 마치고 멈춥니다 (다시 실행하면 이어서 진행)");
+  stop = true;
+});
+
+type ListState = { nextPage: number; totalPages: number; done: boolean };
+
+async function backfillList() {
+  const state = (await getState<ListState>("backfill_list")) ?? { nextPage: 1, totalPages: 0, done: false };
+  if (state.done) {
+    console.log("목록 백필은 이미 끝났습니다.");
+    return;
+  }
+  let p = state.nextPage;
+  while (!stop) {
+    const page = await fetchListPage(p);
+    const fresh = await upsertListItems(page.items);
+    const done = p >= page.totalPages || page.items.length === 0;
+    await setState("backfill_list", { nextPage: p + 1, totalPages: page.totalPages, done });
+    console.log(`[목록] ${p}/${page.totalPages} 페이지 · ${page.items.length}건 (신규 ${fresh.length})`);
+    if (done) break;
+    p++;
+    await sleep(DELAY_MS);
+  }
+  // 백필 도중 새 글이 올라오면 페이지가 밀려 일부 글이 다음 페이지와 겹칠 뿐 빠지지는 않음
+  // (최신 글은 Cron 증분 수집이 1페이지부터 채움).
+}
+
+async function backfillDetails() {
+  let total = 0;
+  while (!stop) {
+    const ids = await pendingDetailIds(200);
+    if (ids.length === 0) break;
+    for (const id of ids) {
+      if (stop) break;
+      const r = await collectDetail(id);
+      total++;
+      if (total % 20 === 0 || r !== "ok") console.log(`[본문] ${total}건 처리 · 방금 ${id} → ${r}`);
+      await sleep(DELAY_MS);
+    }
+  }
+  console.log(`[본문] 이번 실행에서 ${total}건 처리 (실패한 글은 'npm run backfill -- retry'로 재시도)`);
+}
+
+async function main() {
+  console.log(`요청 간격 ${DELAY_MS}ms`);
+  if (mode === "all" || mode === "list") await backfillList();
+  if (mode === "retry") await clearDetailErrors();
+  if (mode === "all" || mode === "details" || mode === "retry") await backfillDetails();
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
