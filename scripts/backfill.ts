@@ -14,6 +14,14 @@ import { fetchListPage, sleep } from "../src/lib/okky/client";
 
 const mode = process.argv[2] ?? "all";
 let stop = false;
+// 선택: 이 시간(분)이 지나면 깔끔하게 멈춤 (GitHub Actions 6시간 제한 대비)
+const maxMinutes = Number(process.env.MAX_MINUTES ?? 0);
+if (maxMinutes > 0) {
+  setTimeout(() => {
+    console.log(`\n${maxMinutes}분이 지나 멈춥니다 (다시 실행하면 이어서 진행)`);
+    stop = true;
+  }, maxMinutes * 60_000).unref();
+}
 process.on("SIGINT", () => {
   console.log("\n중단 요청 — 현재 요청까지 마치고 멈춥니다 (다시 실행하면 이어서 진행)");
   stop = true;
@@ -55,7 +63,7 @@ async function backfillDetails() {
       await sleep(DELAY_MS);
     }
   }
-  console.log(`[본문] 이번 실행에서 ${total}건 처리 (실패한 글은 'npm run backfill -- retry'로 재시도)`);
+  console.log(`[본문] 이번 실행에서 ${total}건 처리 (실패한 글은 'retry' 모드로 재시도)`);
 }
 
 async function main() {

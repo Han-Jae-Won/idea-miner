@@ -29,11 +29,19 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 
 ## 전체 백필 (최초 1회)
 
+### GitHub Actions로 (PC를 켜둘 필요 없음)
+
+1. 저장소 Settings > Secrets and variables > Actions 에 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 등록
+2. Actions 탭 > backfill > Run workflow
+3. 한 번에 약 5시간 30분 돌고 멈추므로, 끝나면 한 번 더 Run (이어서 진행)
+
+### 내 PC에서
+
 ```bash
-npm run backfill               # 목록 884페이지(약 30분) → 본문 약 1.8만 건(약 10시간)
-npm run backfill -- list       # 목록만
-npm run backfill -- details    # 본문만
-npm run backfill -- retry      # 실패한 본문 다시 시도
+npm run backfill:local               # 목록 884페이지(약 30분) → 본문 약 1.8만 건(약 10시간)
+npm run backfill:local -- list       # 목록만
+npm run backfill:local -- details    # 본문만
+npm run backfill:local -- retry      # 실패한 본문 다시 시도
 ```
 
 진행 상태는 Supabase `crawl_state` 테이블에 저장되므로 Ctrl+C로 멈췄다가 다시 실행하면 이어서 진행합니다.

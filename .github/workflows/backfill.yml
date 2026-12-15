@@ -1,0 +1,32 @@
+name: backfill
+
+# Actions 탭 > backfill > Run workflow 로 수동 실행.
+# 한 번에 최대 약 5시간 30분 돌고 멈춤 → 끝날 때까지 다시 실행하면 이어서 진행.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "all(목록+본문) / list / details / retry"
+        default: all
+        required: true
+
+concurrency:
+  group: backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run backfill -- ${{ inputs.mode }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MAX_MINUTES: "330"
