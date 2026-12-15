@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
+import { KIND_LABEL, type Kind } from "@/lib/classify";
 import { db, type ArticleRow } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 
@@ -41,6 +42,23 @@ export default async function ArticlePage({ params }: PageProps<"/articles/[id]"
         {formatDateTime(a.created_at)} · {a.author_nickname} · 조회 {a.view_count ?? 0} · 댓글 {a.note_count ?? 0} · 스크랩{" "}
         {a.scrap_count ?? 0}
       </p>
+      <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+        {a.kind && (
+          <Link href={`/?kind=${a.kind}`} className="rounded-full bg-zinc-900 px-2 py-0.5 text-white dark:bg-zinc-100 dark:text-zinc-900">
+            {KIND_LABEL[a.kind as Kind] ?? a.kind}
+          </Link>
+        )}
+        {a.topics?.map((t) => (
+          <Link key={t} href={`/?topic=${encodeURIComponent(t)}`} className="rounded-full bg-blue-600 px-2 py-0.5 text-white">
+            {t}
+          </Link>
+        ))}
+        {a.platforms?.map((p) => (
+          <Link key={p} href={`/?platform=${encodeURIComponent(p)}`} className="rounded-full bg-emerald-600 px-2 py-0.5 text-white">
+            {p}
+          </Link>
+        ))}
+      </div>
       {a.tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
           {a.tags.map((t) => (

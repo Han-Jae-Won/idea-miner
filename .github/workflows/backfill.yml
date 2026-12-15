@@ -6,12 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "all(목록+본문) / list / details / retry"
+        description: "all(목록+본문) / list / details / retry / classify"
         default: all
         required: true
 
 concurrency:
-  group: backfill
+  group: backfill-${{ inputs.mode == 'classify' && 'classify' || 'crawl' }}
   cancel-in-progress: false
 
 jobs:

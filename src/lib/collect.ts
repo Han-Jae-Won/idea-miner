@@ -1,3 +1,4 @@
+import { classify, CLASSIFIER_VERSION } from "./classify";
 import { db } from "./db";
 import { fetchArticle, fetchListPage, sleep } from "./okky/client";
 import type { OkkyListItem } from "./okky/parse";
@@ -51,6 +52,7 @@ export async function collectDetail(id: number): Promise<"ok" | "gone" | "error"
         ...listRow(d),
         body_html: d.bodyHtml,
         body_text: d.bodyText,
+        ...classify({ title: d.title, tags: d.tags, bodyText: d.bodyText }),
         detail_fetched_at: now,
         detail_error: null,
       })
@@ -80,6 +82,35 @@ export async function pendingDetailIds(limit: number): Promise<number[]> {
     .limit(limit);
   if (error) throw error;
   return (data ?? []).map((r) => Number(r.id));
+}
+
+/**
+ * 분류가 안 됐거나 옛 규칙으로 분류된 글을 다시 분류한다 (네트워크 요청 없음).
+ * 처리한 개수를 돌려준다.
+ */
+export async function reclassify(opts: { batch?: number; deadlineMs?: number } = {}): Promise<number> {
+  const batch = opts.batch ?? 500;
+  const deadline = Date.now() + (opts.deadlineMs ?? Infinity);
+  let done = 0;
+  while (Date.now() < deadline) {
+    const { data, error } = await db()
+      .from("articles")
+      .select("id,title,tags,body_text")
+      .lt("classifier_version", CLASSIFIER_VERSION)
+      .order("id", { ascending: false })
+      .limit(batch);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    const rows = data.map((r) => ({
+      id: r.id as number,
+      title: r.title as string,
+      ...classify({ title: r.title, tags: r.tags, bodyText: r.body_text }),
+    }));
+    const { error: e2 } = await db().from("articles").upsert(rows, { onConflict: "id" });
+    if (e2) throw e2;
+    done += rows.length;
+  }
+  return done;
 }
 
 export async function getState<T>(key: string): Promise<T | null> {
@@ -120,7 +151,8 @@ export async function collectIncremental(opts: { maxPages?: number; deadlineMs: 
     await collectDetail(id);
     details++;
   }
-  const result = { pages, newCount, details, at: new Date().toISOString() };
+  const classified = await reclassify({ deadlineMs: Math.max(0, deadline - Date.now() - 2000) });
+  const result = { pages, newCount, details, classified, at: new Date().toISOString() };
   await setState("last_incremental", result);
   return result;
 }

@@ -6,10 +6,11 @@
  *   npm run backfill -- list    # 목록만
  *   npm run backfill -- details # 본문만
  *   npm run backfill -- retry   # 실패했던 본문 다시 시도
+ *   npm run backfill -- classify # 분류만 다시 (네트워크 요청 없음)
  *
  * 환경변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (.env.local), CRAWL_DELAY_MS(기본 2000)
  */
-import { clearDetailErrors, collectDetail, DELAY_MS, getState, pendingDetailIds, setState, upsertListItems } from "../src/lib/collect";
+import { clearDetailErrors, collectDetail, DELAY_MS, reclassify, getState, pendingDetailIds, setState, upsertListItems } from "../src/lib/collect";
 import { fetchListPage, sleep } from "../src/lib/okky/client";
 
 const mode = process.argv[2] ?? "all";
@@ -71,6 +72,8 @@ async function main() {
   if (mode === "all" || mode === "list") await backfillList();
   if (mode === "retry") await clearDetailErrors();
   if (mode === "all" || mode === "details" || mode === "retry") await backfillDetails();
+  const n = await reclassify();
+  console.log(`[분류] ${n}건 분류`);
 }
 
 main().catch((e) => {

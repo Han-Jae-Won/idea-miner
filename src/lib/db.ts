@@ -28,6 +28,10 @@ export type ArticleRow = {
   body_text: string | null;
   detail_fetched_at: string | null;
   detail_error: string | null;
+  kind: string | null;
+  topics: string[];
+  platforms: string[];
+  classifier_version: number;
   first_seen_at: string;
   updated_at: string;
 };
