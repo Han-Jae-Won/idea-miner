@@ -4,7 +4,7 @@ import { fetchArticle, fetchListPage, sleep } from "./okky/client";
 import type { OkkyListItem } from "./okky/parse";
 
 /** 요청 사이 간격(ms). OKKY robots.txt의 Crawl-delay(1초)보다 넉넉하게. */
-export const DELAY_MS = Number(process.env.CRAWL_DELAY_MS ?? 2000);
+export const DELAY_MS = Number(process.env.CRAWL_DELAY_MS ?? 3000);
 
 function listRow(it: OkkyListItem) {
   return {

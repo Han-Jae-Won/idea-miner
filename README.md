@@ -20,8 +20,8 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 ## 수집 예절
 
 - `robots.txt`가 막아 둔 `/api/`는 쓰지 않고 공개 페이지(`/events/promote`, `/articles/{id}`)만 읽습니다.
-- 정체를 밝히는 User-Agent(`idea-miner/0.1 …`)를 쓰고, 요청 사이 2초씩 쉽니다 (`CRAWL_DELAY_MS`).
-- 403 같은 차단 응답이 오면 바로 멈춥니다.
+- 정체를 밝히는 User-Agent(`idea-miner/0.1 …`)를 쓰고, 요청 사이 3초씩 쉽니다 (`CRAWL_DELAY_MS`).
+- 403(차단) 응답이 오면 5분·15분·30분 쉬었다가 다시 시도하고, 그래도 막히면 멈춥니다.
 
 ## 처음 설정
 
