@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { KIND_LABEL, type Kind } from "@/lib/classify";
 import { db, type ArticleRow } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
 
 const PAGE_SIZE = 30;
 
-type Search = { q?: string; tag?: string; page?: string };
+type Search = { q?: string; tag?: string; kind?: string; topic?: string; platform?: string; page?: string };
 
 function href(base: Search, patch: Search) {
   const p = new URLSearchParams();
@@ -18,11 +19,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const sp = await searchParams;
   const q = sp.q?.trim() ?? "";
   const tag = sp.tag?.trim() ?? "";
+  const kind = sp.kind?.trim() ?? "";
+  const topic = sp.topic?.trim() ?? "";
+  const platform = sp.platform?.trim() ?? "";
   const page = Math.max(1, Number(sp.page) || 1);
 
   let query = db()
     .from("articles")
-    .select("id,title,author_nickname,tags,view_count,note_count,created_at", { count: "exact" })
+    .select("id,title,author_nickname,tags,view_count,note_count,created_at,kind,topics", { count: "exact" })
     .order("created_at", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -31,20 +35,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
     query = query.or(`title.ilike.%${safe}%,body_text.ilike.%${safe}%`);
   }
   if (tag) query = query.contains("tags", [tag]);
+  if (kind) query = query.eq("kind", kind);
+  if (topic) query = query.contains("topics", [topic]);
+  if (platform) query = query.contains("platforms", [platform]);
 
-  const [list, total, pending, tags, last] = await Promise.all([
+  const [list, total, pending, tags, last, kinds] = await Promise.all([
     query,
     db().from("articles").select("id", { count: "exact", head: true }),
     db().from("articles").select("id", { count: "exact", head: true }).is("detail_fetched_at", null),
     db().rpc("top_tags", { max_count: 20 }),
     db().from("crawl_state").select("value").eq("key", "last_incremental").maybeSingle(),
+    db().rpc("kind_counts"),
   ]);
+  const kindCounts = new Map(((kinds.data ?? []) as { kind: string; cnt: number }[]).map((k) => [k.kind, Number(k.cnt)]));
   if (list.error) throw list.error;
 
   const rows = (list.data ?? []) as Pick<
     ArticleRow,
-    "id" | "title" | "author_nickname" | "tags" | "view_count" | "note_count" | "created_at"
+    "id" | "title" | "author_nickname" | "tags" | "view_count" | "note_count" | "created_at" | "kind" | "topics"
   >[];
+  const base: Search = { q, tag, kind, topic, platform };
   const count = list.count ?? 0;
   const lastPage = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const lastRun = (last.data?.value as { at?: string; newCount?: number } | undefined) ?? undefined;
@@ -56,13 +66,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           <Link href="/" className="text-lg font-bold">
             idea-miner
           </Link>
-          <span className="text-xs text-zinc-500">
-            전체 {total.count?.toLocaleString() ?? 0}건
-            {pending.count ? ` · 본문 대기 ${pending.count.toLocaleString()}` : ""}
+          <span className="flex items-baseline gap-3">
+            <span className="text-xs text-zinc-500">
+              전체 {total.count?.toLocaleString() ?? 0}건
+              {pending.count ? ` · 본문 대기 ${pending.count.toLocaleString()}` : ""}
+            </span>
+            <Link href="/trends" className="text-sm font-semibold text-blue-600 dark:text-blue-400">
+              트렌드 →
+            </Link>
           </span>
         </div>
         <form action="/" className="mt-3 flex gap-2">
           {tag && <input type="hidden" name="tag" value={tag} />}
+          {kind && <input type="hidden" name="kind" value={kind} />}
+          {topic && <input type="hidden" name="topic" value={topic} />}
+          {platform && <input type="hidden" name="platform" value={platform} />}
           <input
             name="q"
             defaultValue={q}
@@ -74,8 +92,39 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           </button>
         </form>
         <div className="mt-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
+          <Link
+            href={href({ ...base, kind: undefined }, {})}
+            className={`shrink-0 rounded-full px-3 py-1 ${!kind ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "border border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"}`}
+          >
+            전체
+          </Link>
+          {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
+            <Link
+              key={k}
+              href={href({ ...base, kind: k }, {})}
+              className={`shrink-0 rounded-full px-3 py-1 ${kind === k ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "border border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"}`}
+            >
+              {KIND_LABEL[k]} <span className="opacity-60">{kindCounts.get(k) ?? 0}</span>
+            </Link>
+          ))}
+        </div>
+        {(topic || platform) && (
+          <div className="mt-2 flex flex-wrap gap-2 text-sm">
+            {topic && (
+              <Link href={href({ ...base, topic: undefined }, {})} className="rounded-full bg-blue-600 px-3 py-1 text-white">
+                분야: {topic} ✕
+              </Link>
+            )}
+            {platform && (
+              <Link href={href({ ...base, platform: undefined }, {})} className="rounded-full bg-blue-600 px-3 py-1 text-white">
+                플랫폼: {platform} ✕
+              </Link>
+            )}
+          </div>
+        )}
+        <div className="mt-2 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
           {tag && (
-            <Link href={href({ q }, {})} className="shrink-0 rounded-full bg-zinc-900 px-3 py-1 text-white dark:bg-zinc-100 dark:text-zinc-900">
+            <Link href={href({ ...base, tag: undefined }, {})} className="shrink-0 rounded-full bg-zinc-900 px-3 py-1 text-white dark:bg-zinc-100 dark:text-zinc-900">
               #{tag} ✕
             </Link>
           )}
@@ -84,7 +133,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             .map((t) => (
               <Link
                 key={t.tag}
-                href={href({ q }, { tag: t.tag })}
+                href={href(base, { tag: t.tag })}
                 className="shrink-0 rounded-full border border-zinc-300 px-3 py-1 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
               >
                 #{t.tag} <span className="text-zinc-400">{t.cnt}</span>
@@ -93,7 +142,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         </div>
       </header>
 
-      {(q || tag) && (
+      {(q || tag || kind || topic || platform) && (
         <p className="mt-3 text-sm text-zinc-500">검색 결과 {count.toLocaleString()}건</p>
       )}
 
@@ -101,12 +150,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         {rows.map((a) => (
           <li key={a.id} className="py-3">
             <Link href={`/articles/${a.id}`} className="block">
-              <p className="font-medium leading-snug">{a.title}</p>
+              <p className="font-medium leading-snug">
+                {a.kind && a.kind !== "project" && (
+                  <span className="mr-1.5 rounded bg-zinc-100 px-1.5 py-0.5 align-middle text-[11px] font-normal text-zinc-500 dark:bg-zinc-800">
+                    {KIND_LABEL[a.kind as Kind] ?? a.kind}
+                  </span>
+                )}
+                {a.title}
+              </p>
               <p className="mt-1 text-xs text-zinc-500">
                 {formatDate(a.created_at)} · {a.author_nickname} · 조회 {a.view_count ?? 0} · 댓글 {a.note_count ?? 0}
               </p>
-              {a.tags.length > 0 && (
-                <p className="mt-1 truncate text-xs text-zinc-400">{a.tags.map((t) => `#${t}`).join(" ")}</p>
+              {(a.topics?.length > 0 || a.tags.length > 0) && (
+                <p className="mt-1 truncate text-xs text-zinc-400">
+                  {a.topics?.length > 0 && <span className="text-blue-600/80 dark:text-blue-400/80">{a.topics.join(" · ")} </span>}
+                  {a.tags.map((t) => `#${t}`).join(" ")}
+                </p>
               )}
             </Link>
           </li>
@@ -116,7 +175,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
       <nav className="mt-6 flex items-center justify-between text-sm">
         {page > 1 ? (
-          <Link href={href(sp, { page: String(page - 1) })} className="rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
+          <Link href={href(base, { page: String(page - 1) })} className="rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
             ← 이전
           </Link>
         ) : (
@@ -126,7 +185,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           {page} / {lastPage}
         </span>
         {page < lastPage ? (
-          <Link href={href(sp, { page: String(page + 1) })} className="rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
+          <Link href={href(base, { page: String(page + 1) })} className="rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
             다음 →
           </Link>
         ) : (

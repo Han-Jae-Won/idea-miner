@@ -13,13 +13,15 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `scripts/backfill.ts` | 전체 백필 (1페이지~마지막 페이지 → 본문), 끊겨도 이어하기 |
 | `src/app/api/cron/collect` | Vercel Cron이 매일 07:00(KST) 호출 → 새 글만 수집 |
 | `src/app/` | 목록(검색·태그 필터)·상세 화면, 비밀번호 잠금 |
-| `supabase/migrations/0001_init.sql` | 테이블 스키마 |
+| `src/lib/classify.ts` | 규칙(키워드) 기반 분류: 글 종류·분야·플랫폼 |
+| `src/app/trends` | 월별 추이, 분야별 증감, 빈틈 후보(관심 대비 공급 적은 분야, 분야×플랫폼 빈 칸) |
+| `supabase/migrations/` | 테이블 스키마·집계 함수 |
 
 ## 수집 예절
 
 - `robots.txt`가 막아 둔 `/api/`는 쓰지 않고 공개 페이지(`/events/promote`, `/articles/{id}`)만 읽습니다.
-- 정체를 밝히는 User-Agent(`idea-miner/0.1 …`)를 쓰고, 요청 사이 2초씩 쉽니다 (`CRAWL_DELAY_MS`).
-- 403 같은 차단 응답이 오면 바로 멈춥니다.
+- 정체를 밝히는 User-Agent(`idea-miner/0.1 …`)를 쓰고, 요청 사이 3초씩 쉽니다 (`CRAWL_DELAY_MS`).
+- 403(차단) 응답이 오면 5분·15분·30분 쉬었다가 다시 시도하고, 그래도 막히면 멈춥니다.
 
 ## 처음 설정
 
@@ -46,6 +48,17 @@ npm run backfill:local -- retry      # 실패한 본문 다시 시도
 
 진행 상태는 Supabase `crawl_state` 테이블에 저장되므로 Ctrl+C로 멈췄다가 다시 실행하면 이어서 진행합니다.
 목록만 끝나도 앱에서 제목·태그로 볼 수 있고, 본문은 채워지는 대로 보입니다.
+
+## 분류
+
+LLM 없이 제목·태그·본문의 키워드로 분류합니다.
+
+- 종류: 사이드프로젝트 / 교육·강의 / 공모전·행사 / 취업·커리어 / 스터디·모임 / 외주·제작 / 설문·조사 / 이벤트·광고 / 기타
+- 분야(여러 개): AI·LLM, 개발도구, 생산성·업무, 금융·투자, 건강·운동 …
+- 플랫폼(여러 개): 안드로이드, iOS, 웹, 크롬 확장, 데스크톱, 봇·메신저, 개발 라이브러리·CLI
+
+새 글과 본문을 가져올 때 자동으로 분류됩니다. 규칙(`src/lib/classify.ts`)을 고치면 `CLASSIFIER_VERSION`을 올리고
+Actions > backfill 을 `classify` 모드로 실행하면 전체가 다시 분류됩니다 (네트워크 요청 없음, 몇 분).
 
 ## 로컬 실행
 
