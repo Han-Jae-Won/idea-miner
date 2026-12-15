@@ -9,7 +9,7 @@
  *   npm run backfill -- classify # 분류만 다시 (네트워크 요청 없음)
  *
  * 매시간 조금씩 (GitHub Actions trickle 워크플로):
- *   MAX_DETAILS=50 SKIP_KINDS=education,promo NO_BLOCK_WAIT=1 npm run backfill -- details
+ *   MAX_DETAILS=50 ONLY_KINDS=project,other NO_BLOCK_WAIT=1 npm run backfill -- details
  *   → 403(차단)이면 실패 없이 조용히 끝내고 다음 시간에 이어서
  *
  * 환경변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (.env.local), CRAWL_DELAY_MS(기본 2000)
@@ -56,13 +56,13 @@ async function backfillList() {
 }
 
 const maxDetails = Number(process.env.MAX_DETAILS ?? 0); // 0 = 제한 없음
-const skipKinds = (process.env.SKIP_KINDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const onlyKinds = (process.env.ONLY_KINDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
 async function backfillDetails() {
   let total = 0;
   while (!stop) {
     if (maxDetails && total >= maxDetails) break;
-    const ids = await pendingDetailIds(maxDetails ? Math.min(200, maxDetails - total) : 200, skipKinds);
+    const ids = await pendingDetailIds(maxDetails ? Math.min(200, maxDetails - total) : 200, onlyKinds);
     if (ids.length === 0) break;
     for (const id of ids) {
       if (stop) break;
