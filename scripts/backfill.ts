@@ -8,6 +8,10 @@
  *   npm run backfill -- retry   # 실패했던 본문 다시 시도
  *   npm run backfill -- classify # 분류만 다시 (네트워크 요청 없음)
  *
+ * 매시간 조금씩 (GitHub Actions trickle 워크플로):
+ *   MAX_DETAILS=50 ONLY_KINDS=project,other NO_BLOCK_WAIT=1 npm run backfill -- details
+ *   → 403(차단)이면 실패 없이 조용히 끝내고 다음 시간에 이어서
+ *
  * 환경변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (.env.local), CRAWL_DELAY_MS(기본 2000)
  */
 import { clearDetailErrors, collectDetail, DELAY_MS, reclassify, getState, pendingDetailIds, setState, upsertListItems } from "../src/lib/collect";
@@ -51,10 +55,14 @@ async function backfillList() {
   // (최신 글은 Cron 증분 수집이 1페이지부터 채움).
 }
 
+const maxDetails = Number(process.env.MAX_DETAILS ?? 0); // 0 = 제한 없음
+const onlyKinds = (process.env.ONLY_KINDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+
 async function backfillDetails() {
   let total = 0;
   while (!stop) {
-    const ids = await pendingDetailIds(200);
+    if (maxDetails && total >= maxDetails) break;
+    const ids = await pendingDetailIds(maxDetails ? Math.min(200, maxDetails - total) : 200, onlyKinds);
     if (ids.length === 0) break;
     for (const id of ids) {
       if (stop) break;
@@ -77,6 +85,10 @@ async function main() {
 }
 
 main().catch((e) => {
+  if ((e as { blocked?: boolean }).blocked && process.env.NO_BLOCK_WAIT) {
+    console.log(`OKKY가 지금은 막고 있어서 이번 실행은 여기서 끝냅니다 (${(e as Error).message}). 다음 실행에서 이어갑니다.`);
+    process.exit(0);
+  }
   console.error(e);
   process.exit(1);
 });

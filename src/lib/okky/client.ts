@@ -15,7 +15,8 @@ type HttpError = Error & { notFound?: boolean; fatal?: boolean; blocked?: boolea
  * 이만큼 쉬어도 계속 막히면 멈춘다.
  */
 // Vercel 함수(최대 60초)에서는 기다리지 않고 바로 멈춤
-const BLOCK_WAITS_MS = process.env.VERCEL ? [] : [5, 15, 30].map((m) => m * 60_000);
+// NO_BLOCK_WAIT=1 (매시간 조금씩 수집)이면 기다리지 않고 다음 실행으로 넘김
+const BLOCK_WAITS_MS = process.env.VERCEL || process.env.NO_BLOCK_WAIT ? [] : [5, 15, 30].map((m) => m * 60_000);
 
 /**
  * 페이지를 받아 parse 한다. OKKY는 가끔 200 응답인데도 데이터가 빠진 껍데기 HTML을 주므로

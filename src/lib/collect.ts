@@ -71,17 +71,27 @@ export async function collectDetail(id: number): Promise<"ok" | "gone" | "error"
   }
 }
 
-/** 본문이 아직 없고 실패 기록도 없는 글 id (최신순) */
-export async function pendingDetailIds(limit: number): Promise<number[]> {
-  const { data, error } = await db()
-    .from("articles")
-    .select("id")
-    .is("detail_fetched_at", null)
-    .is("detail_error", null)
-    .order("id", { ascending: false })
-    .limit(limit);
-  if (error) throw error;
-  return (data ?? []).map((r) => Number(r.id));
+/**
+ * 본문이 아직 없고 실패 기록도 없는 글 id (최신순).
+ * onlyKinds 를 주면 그 종류만, 적힌 순서대로 채운다 (예: project 먼저, 그다음 other).
+ */
+export async function pendingDetailIds(limit: number, onlyKinds: string[] = []): Promise<number[]> {
+  const base = () =>
+    db().from("articles").select("id").is("detail_fetched_at", null).is("detail_error", null);
+  if (onlyKinds.length === 0) {
+    const { data, error } = await base().order("id", { ascending: false }).limit(limit);
+    if (error) throw error;
+    return (data ?? []).map((r) => Number(r.id));
+  }
+  const ids: number[] = [];
+  for (const kind of onlyKinds) {
+    if (ids.length >= limit) break;
+    const q = kind === "other" ? base().or("kind.is.null,kind.eq.other") : base().eq("kind", kind);
+    const { data, error } = await q.order("id", { ascending: false }).limit(limit - ids.length);
+    if (error) throw error;
+    ids.push(...(data ?? []).map((r) => Number(r.id)));
+  }
+  return ids;
 }
 
 /**
