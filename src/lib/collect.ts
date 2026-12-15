@@ -72,14 +72,15 @@ export async function collectDetail(id: number): Promise<"ok" | "gone" | "error"
 }
 
 /** 본문이 아직 없고 실패 기록도 없는 글 id (최신순) */
-export async function pendingDetailIds(limit: number): Promise<number[]> {
-  const { data, error } = await db()
+export async function pendingDetailIds(limit: number, skipKinds: string[] = []): Promise<number[]> {
+  let q = db()
     .from("articles")
     .select("id")
     .is("detail_fetched_at", null)
-    .is("detail_error", null)
-    .order("id", { ascending: false })
-    .limit(limit);
+    .is("detail_error", null);
+  // 예: 교육·광고 글은 본문이 아이디어 발굴에 쓸모없어서 건너뜀 (아직 분류 안 된 글은 포함)
+  if (skipKinds.length) q = q.or(`kind.is.null,kind.not.in.(${skipKinds.join(",")})`);
+  const { data, error } = await q.order("id", { ascending: false }).limit(limit);
   if (error) throw error;
   return (data ?? []).map((r) => Number(r.id));
 }
