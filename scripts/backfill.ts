@@ -58,11 +58,33 @@ async function backfillList() {
 const maxDetails = Number(process.env.MAX_DETAILS ?? 0); // 0 = 제한 없음
 const onlyKinds = (process.env.ONLY_KINDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
-async function backfillDetails() {
+const perHour = Number(process.env.PER_HOUR ?? 0); // 0 = 쉬지 않고 계속
+
+/** PER_HOUR 가 있으면: 한 시간에 그만큼만 받고 다음 정각(시작 기준 1시간 뒤)까지 쉰다 */
+async function pacedDetails() {
+  while (!stop) {
+    const hourStart = Date.now();
+    let got: number;
+    try {
+      got = await backfillDetails(perHour);
+    } catch (e) {
+      if (!(e as { blocked?: boolean }).blocked) throw e;
+      console.log(`OKKY가 지금 막고 있음 (${(e as Error).message}) — 다음 시간에 다시`);
+      got = -1;
+    }
+    if (got === 0) {
+      console.log("받을 본문이 더 없습니다.");
+      return;
+    }
+    while (!stop && Date.now() - hourStart < 60 * 60_000) await sleep(30_000);
+  }
+}
+
+async function backfillDetails(limit = maxDetails): Promise<number> {
   let total = 0;
   while (!stop) {
-    if (maxDetails && total >= maxDetails) break;
-    const ids = await pendingDetailIds(maxDetails ? Math.min(200, maxDetails - total) : 200, onlyKinds);
+    if (limit && total >= limit) break;
+    const ids = await pendingDetailIds(limit ? Math.min(200, limit - total) : 200, onlyKinds);
     if (ids.length === 0) break;
     for (const id of ids) {
       if (stop) break;
@@ -72,14 +94,18 @@ async function backfillDetails() {
       await sleep(DELAY_MS);
     }
   }
-  console.log(`[본문] 이번 실행에서 ${total}건 처리 (실패한 글은 'retry' 모드로 재시도)`);
+  console.log(`[본문] 이번에 ${total}건 처리 (실패한 글은 'retry' 모드로 재시도)`);
+  return total;
 }
 
 async function main() {
   console.log(`요청 간격 ${DELAY_MS}ms`);
   if (mode === "all" || mode === "list") await backfillList();
   if (mode === "retry") await clearDetailErrors();
-  if (mode === "all" || mode === "details" || mode === "retry") await backfillDetails();
+  if (mode === "all" || mode === "details" || mode === "retry") {
+    if (perHour) await pacedDetails();
+    else await backfillDetails();
+  }
   const n = await reclassify();
   console.log(`[분류] ${n}건 분류`);
 }
