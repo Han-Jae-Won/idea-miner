@@ -11,10 +11,11 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/lib/okky/` | OKKY 공개 HTML 페이지 수집·파싱 (페이지 안의 Next.js RSC 데이터에서 JSON 추출) |
 | `src/lib/collect.ts` | Supabase 저장, 증분 수집 로직 |
 | `scripts/backfill.ts` | 전체 백필 (1페이지~마지막 페이지 → 본문), 끊겨도 이어하기 |
-| `src/app/api/cron/collect` | Vercel Cron이 매일 07:00(KST) 호출 → 새 글만 수집 |
+| `src/app/api/cron/collect` | Vercel Cron이 매일 07:00(KST) 호출 → 새 글 수집, 최근 7일 글 조회수 갱신 |
 | `src/app/` | 목록(검색·태그 필터)·상세 화면, 비밀번호 잠금 |
 | `src/lib/classify.ts` | 규칙(키워드) 기반 분류: 글 종류·분야·플랫폼 |
-| `src/app/trends` | 월별 추이, 분야별 증감, 빈틈 후보(관심 대비 공급 적은 분야, 분야×플랫폼 빈 칸) |
+| `src/app/trends` | 월별 추이, 분야별 비중 변화, 빈틈 후보(관심 대비 공급 적은 분야, 분야×플랫폼 빈 칸) |
+| `src/app/saved` | 저장한 글과 메모 모아보기 (저장은 글 상세 화면에서) |
 | `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집) |
 | `supabase/migrations/` | 테이블 스키마·집계 함수 |
 
@@ -35,7 +36,7 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 OKKY는 한 번에 1~1.5시간 연속으로 요청하면 403으로 막습니다. 그래서 목록은 백필로 한 번에 받고,
 본문은 `.github/workflows/trickle.yml`이 한 시간에 50건씩(4초 간격) 받습니다. 한 번 실행이 5시간 반 동안 돌고 끝날 때 자신을 다시 실행합니다
 (GitHub의 cron 스케줄은 새 저장소에서 잘 안 돌아서). 사이드프로젝트 글 먼저, 그다음 "기타" 글만 받습니다 (교육·공모전·취업 등 광고성 글은 건너뜀).
-막히면 실패 없이 끝내고 다음 시간에 이어갑니다. 다 받으면 Actions에서 trickle 워크플로를 꺼도 됩니다.
+막히면 실패 없이 끝내고 다음 시간에 이어갑니다. 밀린 글을 다 받은 뒤에도 켜 두세요. 매일 수집은 시간이 짧아 새 글 본문을 몇 건만 받고, 나머지는 trickle이 6시간마다 채웁니다.
 
 ## 전체 백필 (최초 1회)
 

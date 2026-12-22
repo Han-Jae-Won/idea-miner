@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AUTH_COOKIE, expectedToken, passwordToken } from "@/lib/auth";
+import { safePath } from "@/lib/path";
 
 async function login(formData: FormData) {
   "use server";
@@ -15,7 +16,7 @@ async function login(formData: FormData) {
     path: "/",
     maxAge: 60 * 60 * 24 * 180,
   });
-  redirect(next.startsWith("/") ? next : "/");
+  redirect(safePath(next));
 }
 
 export default async function LoginPage({
