@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { INTEREST_LABEL, SOURCE_LABEL, dDayLabel, safeUrl, type ContestRow, type Interest, type Source } from "@/lib/contests";
+import {
+  ELIGIBLE_LABEL,
+  INTEREST_LABEL,
+  SOURCE_LABEL,
+  dDayLabel,
+  isEligible,
+  safeUrl,
+  type ContestRow,
+  type Eligible,
+  type Interest,
+  type Source,
+} from "@/lib/contests";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 
@@ -11,7 +22,7 @@ const CHIP = "shrink-0 rounded-full px-3 py-1";
 const CHIP_ON = "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900";
 const CHIP_OFF = "border border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300";
 
-type Param = "q" | "interest" | "source" | "sort" | "page";
+type Param = "q" | "interest" | "target" | "source" | "sort" | "page";
 type Search = Partial<Record<Param, string>>;
 
 function one(v: string | string[] | undefined): string {
@@ -39,6 +50,7 @@ export default async function ContestsPage({
   const sp = await searchParams;
   const q = one(sp.q);
   const interest = Object.hasOwn(INTEREST_LABEL, one(sp.interest)) ? (one(sp.interest) as Interest) : "";
+  const target = Object.hasOwn(ELIGIBLE_LABEL, one(sp.target)) ? (one(sp.target) as Eligible) : "";
   const source = Object.hasOwn(SOURCE_LABEL, one(sp.source)) ? (one(sp.source) as Source) : "";
   const sort = one(sp.sort) === "new" ? "new" : "";
   const page = Math.max(1, Math.floor(Number(one(sp.page))) || 1);
@@ -59,22 +71,24 @@ export default async function ContestsPage({
   const needle = q.toLowerCase();
   const matchQ = (c: ContestRow) => !needle || `${c.title} ${c.host ?? ""}`.toLowerCase().includes(needle);
   const matchInterest = (c: ContestRow) => !interest || c.interests.includes(interest);
+  const matchTarget = (c: ContestRow) => !target || isEligible(c.target, target);
   const matchSource = (c: ContestRow) => !source || c.source === source;
 
-  const forInterest = all.filter((c) => matchQ(c) && matchSource(c));
-  const forSource = all.filter((c) => matchQ(c) && matchInterest(c));
+  const forInterest = all.filter((c) => matchQ(c) && matchSource(c) && matchTarget(c));
+  const forTarget = all.filter((c) => matchQ(c) && matchSource(c) && matchInterest(c));
+  const forSource = all.filter((c) => matchQ(c) && matchInterest(c) && matchTarget(c));
   const found = forInterest.filter(matchInterest);
   if (sort === "new") found.sort((a, b) => b.first_seen_at.localeCompare(a.first_seen_at) || b.id - a.id);
 
   const lastPage = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
   const current = Math.min(page, lastPage);
   const rows = found.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
-  const base: Search = { q, interest, source, sort };
-  const filtered = Boolean(q || interest || source);
+  const base: Search = { q, interest, target, source, sort };
+  const filtered = Boolean(q || interest || target || source);
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16">
-      <header className="sticky top-0 z-10 -mx-4 border-b border-zinc-200 bg-background/95 px-4 pt-4 pb-3 backdrop-blur dark:border-zinc-800">
+      <header className="z-10 -mx-4 sm:sticky sm:top-0 border-b border-zinc-200 bg-background/95 px-4 pt-4 pb-3 backdrop-blur dark:border-zinc-800">
         <div className="flex items-baseline justify-between gap-2">
           <h1 className="text-lg font-bold">
             공모전 <span className="text-xs font-normal text-zinc-500">접수 중 {all.length.toLocaleString()}건</span>
@@ -85,6 +99,7 @@ export default async function ContestsPage({
         </div>
         <form action="/contests" className="mt-3 flex gap-2">
           {interest && <input type="hidden" name="interest" value={interest} />}
+          {target && <input type="hidden" name="target" value={target} />}
           {source && <input type="hidden" name="source" value={source} />}
           {sort && <input type="hidden" name="sort" value={sort} />}
           <input
@@ -114,6 +129,21 @@ export default async function ContestsPage({
             </Link>
           ))}
         </nav>
+        <nav aria-label="자격요건" className="mt-2 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
+          <Link href={href(base, { target: "" })} aria-current={!target || undefined} className={`${CHIP} ${!target ? CHIP_ON : CHIP_OFF}`}>
+            전체 자격
+          </Link>
+          {(Object.keys(ELIGIBLE_LABEL) as Eligible[]).map((k) => (
+            <Link
+              key={k}
+              href={href(base, { target: k })}
+              aria-current={target === k || undefined}
+              className={`${CHIP} ${target === k ? CHIP_ON : CHIP_OFF}`}
+            >
+              {ELIGIBLE_LABEL[k]} <span className="opacity-60">{forTarget.filter((c) => isEligible(c.target, k)).length}</span>
+            </Link>
+          ))}
+        </nav>
         <nav aria-label="사이트" className="mt-2 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
           <Link href={href(base, { source: "" })} aria-current={!source || undefined} className={`${CHIP} ${!source ? CHIP_ON : CHIP_OFF}`}>
             전체 사이트
@@ -134,7 +164,10 @@ export default async function ContestsPage({
       </header>
 
       <div className="mt-3 flex items-baseline justify-between text-sm text-zinc-500">
-        <span>{filtered ? `검색 결과 ${found.length.toLocaleString()}건` : ""}</span>
+        <span>
+          {filtered ? `검색 결과 ${found.length.toLocaleString()}건` : ""}
+          {target && target !== "open" ? " (제한 없음 포함)" : ""}
+        </span>
         <span className="flex gap-3">
           <Link href={href(base, { sort: "" })} aria-current={!sort || undefined} className={!sort ? "font-semibold text-foreground" : ""}>
             마감 임박순
