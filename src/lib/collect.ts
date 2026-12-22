@@ -6,6 +6,12 @@ import type { OkkyListItem } from "./okky/parse";
 /** 요청 사이 간격(ms). OKKY robots.txt의 Crawl-delay(1초)보다 넉넉하게. */
 export const DELAY_MS = Number(process.env.CRAWL_DELAY_MS ?? 3000);
 
+/** 본문까지 받는 종류. 교육·공모전·취업 등 광고성 글은 목록만 저장한다. */
+export const DETAIL_KINDS = ["project", "other"];
+
+/** 이 기간 안에 올라온 글은 매일 목록을 다시 읽어 조회수·댓글 수를 갱신한다. */
+const REFRESH_DAYS = 7;
+
 function listRow(it: OkkyListItem) {
   return {
     id: it.id,
@@ -137,8 +143,9 @@ export async function setState(key: string, value: unknown) {
 }
 
 /**
- * 증분 수집 (Cron용): 1페이지부터 내려가며 새 글이 없는 페이지를 만나면 멈춤.
- * 그다음 남은 시간 동안 본문이 없는 글의 본문을 채운다.
+ * 증분 수집 (Cron용): 1페이지부터 내려가며 새 글이 없고 최근 7일보다 오래된 페이지를 만나면 멈춤
+ * (목록을 다시 읽으면서 최근 글의 조회수도 갱신된다).
+ * 그다음 새 글을 제목으로 먼저 분류하고, 남은 시간 동안 사이드프로젝트·기타 글의 본문을 채운다.
  */
 export async function collectIncremental(opts: { maxPages?: number; deadlineMs: number }) {
   const deadline = Date.now() + opts.deadlineMs;
@@ -150,18 +157,22 @@ export async function collectIncremental(opts: { maxPages?: number; deadlineMs: 
     pages++;
     const fresh = await upsertListItems(page.items);
     newCount += fresh.length;
-    if (fresh.length === 0 || p >= page.totalPages) break;
+    const newest = Math.max(...page.items.map((i) => (i.createdAt ? Date.parse(i.createdAt) : 0)));
+    const old = newest < Date.now() - REFRESH_DAYS * 86_400_000;
+    if ((fresh.length === 0 && old) || p >= page.totalPages) break;
     await sleep(DELAY_MS);
   }
+  // 규칙이 바뀐 직후에는 다시 분류할 글이 많으므로 시간을 제한한다 (최신 글부터 처리됨)
+  let classified = await reclassify({ deadlineMs: Math.min(8_000, Math.max(0, deadline - Date.now())) });
   let details = 0;
-  const ids = await pendingDetailIds(100);
+  const ids = await pendingDetailIds(100, DETAIL_KINDS);
   for (const id of ids) {
     if (Date.now() + DELAY_MS + 5000 > deadline) break;
     await sleep(DELAY_MS);
     await collectDetail(id);
     details++;
   }
-  const classified = await reclassify({ deadlineMs: Math.max(0, deadline - Date.now() - 2000) });
+  classified += await reclassify({ deadlineMs: Math.max(0, deadline - Date.now() - 2000) });
   const result = { pages, newCount, details, classified, at: new Date().toISOString() };
   await setState("last_incremental", result);
   return result;

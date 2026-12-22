@@ -2,7 +2,7 @@
  * 규칙(키워드) 기반 분류기. LLM 없이 제목·태그·본문의 단어로 판단한다.
  * 규칙을 바꾸면 CLASSIFIER_VERSION 을 올리고 `npm run classify` 로 전체를 다시 분류한다.
  */
-export const CLASSIFIER_VERSION = 1;
+export const CLASSIFIER_VERSION = 2;
 
 export type Kind =
   | "project" // 직접 만든 서비스/앱 소개, 피드백·테스터 요청
@@ -65,6 +65,28 @@ const KIND_RULES: Record<Exclude<Kind, "other">, Rule[]> = {
   promo: [
     [/이벤트|할인|쿠폰|프로모션|펀딩|신간|도서|증정|선착순|무료\s?체험|구매|공동\s?구매|리뷰/, 2],
   ],
+};
+
+/**
+ * 제목에만 적용하는 규칙. 점수를 그대로 더한다 (음수 = 그 종류가 아니라는 신호).
+ * 본문에는 "만들었습니다", "앱" 같은 말이 광고·정보 글에도 흔해서 제목으로 한 번 더 거른다.
+ */
+const TITLE_RULES: Partial<Record<Kind, Rule[]>> = {
+  project: [
+    // 직접 만들었다는 말, 또는 "…하는 앱 'OO'" 처럼 만든 것의 이름으로 끝나는 제목
+    [/만든(?!다)|만들면서|만들어\s?(봤|본|보았|서)|제작기|개발\s?(후기|회고)|개인\s?프로젝트/, 6],
+    [/(앱|어플|서비스|사이트|게임|툴|도구|플랫폼|플러그인|시뮬레이터|비서|확장)(입니다|이에요|예요)?\s*(['‘’"“”:：(,\-–—|]|$)/, 4],
+    [/테스터|\[(피드백|소개|서비스\s?소개|홍보|오픈소스)/, 3],
+    // 만든 것 소개가 아닌 글: 책, 교육, 행사, 사람 모집
+    [/\[(도서|신간|교육|무료\s?교육|공모전|추천\s?공모전|행사|이벤트|체험단|설문)\]|교육생|이론\s?교육|서포터즈|빌더\s?모집|참가자|초대합니다|참(가|여)\s?기업|가이드북|비트캠프|러닝웨이|강좌|속성반|스터디원|\d주\s?스터디|교육\s?\d+차/, -14],
+    [/(개발자|디자이너|기획자)님?\s?(을\s?)?(모집|구합|구인)|구인\]/, -14],
+    // 만든 것 이야기가 전혀 없는 정보·의견 글 (세무 정보, AI 모델 소식, 질문 등)
+    [/^(?!.*(만든|만들|개발|출시|테스터|테스트|앱|서비스|사이트|웹|피드백|오픈\s?소스|게임|도구|프로젝트|MCP)).*(세무|회계|조세|원천세|실수령액|투자\s?유치|이유|방법|가이드|총정리|추천(입니다|합니다)?\.?$|리뷰|(할|일|볼|있을)까(요)?\s?\??\s*(\(.*\))?$|두려운|공개했습니다\.)/, -9],
+    [/(이유|방법|가이드|리뷰|도구\s?추천)\s*(\(.*\))?$|(해야\s?할까|무엇일까|필요한)/, -6],
+  ],
+  outsourcing: [[/외주\s?(받|합|구)|한\s?사람이\s?맡|수수료\s?없이|제작해\s?드/, 14]],
+  promo: [[/^\[?(도서|신간)\]?/, 14]],
+  education: [[/이론\s?교육|교육생|교육\s?(안내|신청)/, 6]],
 };
 
 /** 태그로 주는 가산점 */
@@ -132,6 +154,7 @@ export function classify(input: { title: string; tags?: string[] | null; bodyTex
       if (re.test(title)) s += w * 2;
       if (body && re.test(body)) s += w;
     }
+    for (const [re, w] of TITLE_RULES[kind] ?? []) if (re.test(title)) s += w;
     for (const t of KIND_TAG_BONUS[kind] ?? []) if (tags.includes(t)) s += 2;
     scores[kind] = s;
   }
@@ -144,17 +167,31 @@ export function classify(input: { title: string; tags?: string[] | null; bodyTex
     }
   }
 
-  const hay = `${title}\n${tags.join(" ")}\n${body}`;
   const titleAndTags = `${title}\n${tags.join(" ")}`;
+  const hay = `${titleAndTags}\n${body}`;
+  const topicTitle = withoutFalseFriends(titleAndTags);
+  const topicBody = withoutFalseFriends(body);
   // 분야는 제목·태그 위주 (본문은 잡음이 많아서 본문만 맞으면 2번 이상 등장해야 인정)
   const topics = Object.entries(TOPICS)
-    .filter(([, re]) => re.test(titleAndTags) || countMatches(body, re) >= 2)
+    .filter(([, re]) => re.test(topicTitle) || countMatches(topicBody, re) >= 2)
     .map(([name]) => name);
   const platforms = Object.entries(PLATFORMS)
     .filter(([, re]) => re.test(hay))
     .map(([name]) => name);
 
   return { kind, topics, platforms, classifier_version: CLASSIFIER_VERSION };
+}
+
+/**
+ * 분야를 볼 때 빼야 하는 말. 그대로 두면
+ * "플레이스토어" → 커머스(스토어), "머신러닝" → 건강(러닝), "헬스체크" → 건강(헬스) 으로 잘못 붙는다.
+ * "머신러닝·딥러닝"은 AI 분야 단어라 같은 뜻의 "인공지능"으로 바꿔 둔다.
+ */
+function withoutFalseFriends(text: string): string {
+  return text
+    .replace(/(머신|딥)\s?러닝/g, "인공지능")
+    .replace(/(플레이|앱|구글|원|웹)\s?스토어/g, " ")
+    .replace(/(e-?|이)러닝|헬스\s?체크/gi, " ");
 }
 
 function countMatches(text: string, re: RegExp): number {

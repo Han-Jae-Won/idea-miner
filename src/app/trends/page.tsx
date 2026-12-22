@@ -4,11 +4,14 @@ import { connection } from "next/server";
 import { db } from "@/lib/db";
 
 type MonthRow = { month: string; kind: string; cnt: number };
-type TopicRow = { topic: string; recent_cnt: number; base_cnt: number; total_cnt: number; avg_views: number; avg_notes: number };
+type TopicRow = { topic: string; recent_cnt: number; base_cnt: number; recent_total: number; base_total: number; interest: number };
 type CellRow = { topic: string; platform: string; cnt: number };
 
 const RECENT = 3; // 최근 3개월
 const BASE = 12; // 그 앞 12개월
+const MOVE = 3; // 비중이 이만큼(%p) 넘게 바뀌어야 늘었다/줄었다고 본다
+const INTERESTED = 55; // 관심도 50이 보통. 50 근처는 우연일 수 있어 조금 높게 잡는다
+const MIN_POSTS = 5; // 이보다 글이 적으면 관심도를 믿기 어려워 빈틈 후보에서 뺀다
 
 const KIND_COLOR: Record<Kind, string> = {
   project: "bg-blue-600",
@@ -26,7 +29,7 @@ export default async function TrendsPage() {
   await connection(); // 매 요청마다 DB에서 새로 읽기 (빌드 때 미리 만들지 않음)
   const [monthly, topics, matrix] = await Promise.all([
     db().rpc("monthly_kind_counts", { months: 24 }),
-    db().rpc("topic_trends", { recent_months: RECENT, base_months: BASE, only_kind: "project" }),
+    db().rpc("topic_share_trends", { recent_months: RECENT, base_months: BASE, only_kind: "project" }),
     db().rpc("topic_platform_matrix", { only_kind: "project" }),
   ]);
   for (const r of [monthly, topics, matrix]) if (r.error) throw r.error;
@@ -41,21 +44,23 @@ export default async function TrendsPage() {
   const monthList = [...months.entries()].sort(([a], [b]) => a.localeCompare(b));
   const maxMonth = Math.max(1, ...monthList.map(([, m]) => [...m.values()].reduce((a, b) => a + b, 0)));
 
-  // 분야 증감: 최근 월평균 vs 이전 월평균
-  const topicRows = ((topics.data ?? []) as TopicRow[]).map((t) => {
-    const recent = Number(t.recent_cnt) / RECENT;
-    const base = Number(t.base_cnt) / BASE;
-    return { ...t, recent, base, change: base > 0 ? recent / base : recent > 0 ? Infinity : 0 };
+  // 분야 증감: 건수가 아니라 비중으로. 글 전체가 늘면 건수는 모든 분야가 늘어 보이기 때문
+  const data = (topics.data ?? []) as TopicRow[];
+  const recentTotal = Number(data[0]?.recent_total ?? 0);
+  const baseTotal = Number(data[0]?.base_total ?? 0);
+  const topicRows = data.map((t) => {
+    const recent = recentTotal ? (Number(t.recent_cnt) / recentTotal) * 100 : 0;
+    const base = baseTotal ? (Number(t.base_cnt) / baseTotal) * 100 : 0;
+    return { ...t, cnt: Number(t.recent_cnt) + Number(t.base_cnt), interest: Number(t.interest), recent, base, change: recent - base };
   });
   const byRecent = [...topicRows].sort((a, b) => b.recent - a.recent);
-  const maxRecent = Math.max(0.1, ...byRecent.map((t) => Math.max(t.recent, t.base)));
+  const maxShare = Math.max(1, ...topicRows.map((t) => Math.max(t.recent, t.base)));
 
-  // 빈틈 1: 관심(평균 조회수)은 높은데 만든 사람은 적은 분야
-  const medianViews = median(topicRows.map((t) => Number(t.avg_views)));
-  const medianCount = median(topicRows.map((t) => Number(t.total_cnt)));
+  // 빈틈 1: 같은 달 글끼리 비교한 조회수 순위는 높은데, 최근 올라온 글은 적고 빠르게 늘지도 않는 분야
+  const medianRecent = median(topicRows.map((t) => t.recent));
   const underserved = topicRows
-    .filter((t) => Number(t.avg_views) >= medianViews && Number(t.total_cnt) <= medianCount)
-    .sort((a, b) => Number(b.avg_views) - Number(a.avg_views));
+    .filter((t) => t.cnt >= MIN_POSTS && t.interest >= INTERESTED && t.recent <= medianRecent && t.change < MOVE)
+    .sort((a, b) => b.interest - a.interest);
 
   // 빈틈 2: 분야 x 플랫폼 교차표
   const cell = new Map<string, number>();
@@ -103,26 +108,29 @@ export default async function TrendsPage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="font-semibold">사이드프로젝트 분야별 증감</h2>
+        <h2 className="font-semibold">사이드프로젝트 분야별 비중</h2>
         <p className="mt-1 text-xs text-zinc-500">
-          월평균 글 수: <span className="font-semibold text-blue-600">최근 {RECENT}개월</span> vs <span className="text-zinc-400">이전 {BASE}개월</span>
+          사이드프로젝트 글 100개 중 몇 개인지: <span className="font-semibold text-blue-600">최근 {RECENT}개월</span> vs{" "}
+          <span className="text-zinc-400">이전 {BASE}개월</span>. 한 글이 여러 분야에 들 수 있습니다.
+        </p>
+        <p className="mt-1 text-xs text-zinc-500">
+          전체 글은 월평균 {Math.round(baseTotal / BASE)}건에서 {Math.round(recentTotal / RECENT)}건이 됐습니다.
         </p>
         <ul className="mt-3 space-y-2.5">
           {byRecent.map((t) => (
             <li key={t.topic}>
-              <Link href={`/?kind=project&topic=${encodeURIComponent(t.topic)}`} className="block">
+              <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="block">
                 <div className="flex items-baseline justify-between text-sm">
                   <span>{t.topic}</span>
-                  <span className={`text-xs ${t.change >= 1.3 ? "font-semibold text-red-600" : t.change <= 0.7 ? "text-zinc-400" : "text-zinc-500"}`}>
-                    {t.recent.toFixed(1)} / {t.base.toFixed(1)}
-                    {t.change === Infinity ? " 신규" : t.base > 0 ? ` ${t.change >= 1 ? "▲" : "▼"}${Math.round(Math.abs(t.change - 1) * 100)}%` : ""}
+                  <span className={`text-xs ${t.change >= MOVE ? "font-semibold text-red-600 dark:text-red-400" : t.change <= -MOVE ? "font-semibold text-blue-600 dark:text-blue-400" : "text-zinc-500"}`}>
+                    {t.base.toFixed(0)}% → {t.recent.toFixed(0)}%{t.change >= MOVE ? " ▲" : t.change <= -MOVE ? " ▼" : ""}
                   </span>
                 </div>
                 <div className="mt-1 h-1.5 rounded bg-zinc-100 dark:bg-zinc-800">
-                  <div className="h-1.5 rounded bg-blue-600" style={{ width: `${(t.recent / maxRecent) * 100}%` }} />
+                  <div className="h-1.5 rounded bg-blue-600" style={{ width: `${(t.recent / maxShare) * 100}%` }} />
                 </div>
                 <div className="mt-0.5 h-1 rounded bg-zinc-100 dark:bg-zinc-800">
-                  <div className="h-1 rounded bg-zinc-400" style={{ width: `${(t.base / maxRecent) * 100}%` }} />
+                  <div className="h-1 rounded bg-zinc-400" style={{ width: `${(t.base / maxShare) * 100}%` }} />
                 </div>
               </Link>
             </li>
@@ -133,17 +141,21 @@ export default async function TrendsPage() {
 
       <section className="mt-10">
         <h2 className="font-semibold">빈틈 후보 ① 관심은 높은데 만든 사람이 적은 분야</h2>
-        <p className="mt-1 text-xs text-zinc-500">평균 조회수는 중간 이상인데, 사이드프로젝트 글 수는 중간 이하인 분야</p>
+        <p className="mt-1 text-xs text-zinc-500">
+          관심도 = 같은 달에 올라온 글끼리 비교한 조회수 순위 (0~100, 50이 보통). {INTERESTED} 이상이면서 최근 글이 적고, 빠르게 늘고 있지도 않은 분야만 보여 줍니다.
+        </p>
         <ul className="mt-3 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
           {underserved.map((t) => (
-            <li key={t.topic} className="flex justify-between py-2">
-              <Link href={`/?kind=project&topic=${encodeURIComponent(t.topic)}`}>{t.topic}</Link>
-              <span className="text-xs text-zinc-500">
-                글 {t.total_cnt}개 · 평균 조회 {Number(t.avg_views).toLocaleString()} · 댓글 {t.avg_notes}
-              </span>
+            <li key={t.topic}>
+              <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="flex justify-between py-2">
+                <span>{t.topic}</span>
+                <span className="text-xs text-zinc-500">
+                  관심도 {t.interest} · 최근 {RECENT}개월 {Number(t.recent_cnt)}개
+                </span>
+              </Link>
             </li>
           ))}
-          {underserved.length === 0 && <li className="py-2 text-zinc-500">데이터가 더 쌓이면 보입니다.</li>}
+          {underserved.length === 0 && <li className="py-2 text-zinc-500">지금은 조건에 맞는 분야가 없습니다.</li>}
         </ul>
       </section>
 
