@@ -71,6 +71,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               전체 {total.count?.toLocaleString() ?? 0}건
               {pending.count ? ` · 본문 대기 ${pending.count.toLocaleString()}` : ""}
             </span>
+            <Link href="/contests" className="text-sm font-semibold text-blue-600 dark:text-blue-400">
+              공모전
+            </Link>
             <Link href="/trends" className="text-sm font-semibold text-blue-600 dark:text-blue-400">
               트렌드 →
             </Link>
