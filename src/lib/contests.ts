@@ -11,6 +11,8 @@ export type ContestRow = {
   url: string;
   first_seen_at: string;
   d_day: number | null;
+  prize_first: string | null;
+  prize_total: string | null;
 };
 
 export const INTEREST_LABEL = {

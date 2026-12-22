@@ -47,7 +47,7 @@ export default async function ContestsPage({
   const [open, last] = await Promise.all([
     db()
       .from("contests_open")
-      .select("id,source,title,host,interests,target,start_date,end_date,url,first_seen_at,d_day")
+      .select("id,source,title,host,interests,target,start_date,end_date,url,first_seen_at,d_day,prize_first,prize_total")
       .order("end_date", { ascending: true, nullsFirst: false })
       .order("id", { ascending: false })
       .limit(1000),
@@ -157,6 +157,14 @@ export default async function ContestsPage({
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
+                {(c.prize_first || c.prize_total) && (
+                  <span className="mt-1 block text-sm">
+                    {c.prize_first && <span className="font-semibold">1등 {c.prize_first}</span>}
+                    {c.prize_first && c.prize_total && <span className="text-zinc-400"> · </span>}
+                    {c.prize_total && <span className="text-zinc-600 dark:text-zinc-400">총상금 {c.prize_total}</span>}
+                  </span>
+                )}
+                {c.target && <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">자격 {c.target}</span>}
                 {c.interests.length > 0 && (
                   <span className="mt-1 block text-xs text-blue-600/80 dark:text-blue-400/80">
                     {c.interests.map((i) => INTEREST_LABEL[i as Interest] ?? i).join(" · ")}
