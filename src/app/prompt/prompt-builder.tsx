@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { FIELD, PRIMARY } from "@/components/ui";
 import { ASKS, buildPrompt, type Ask, type PromptSource } from "@/lib/benchmark-prompt";
 
 const ALL = Object.keys(ASKS) as Ask[];
@@ -28,7 +29,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         <legend className="text-sm font-semibold">AI에 요청할 것</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
           {ALL.map((a) => (
-            <label key={a} className="flex items-center gap-1.5 py-1.5">
+            <label key={a} className="flex items-center min-h-11 gap-2">
               <input
                 type="checkbox"
                 checked={asks.includes(a)}
@@ -37,7 +38,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
                   setAsks(e.target.checked ? [...asks, a] : asks.filter((x) => x !== a));
                   setStatus("");
                 }}
-                className="h-4 w-4"
+                className="h-5 w-5 accent-accent-strong"
               />
               {ASKS[a]}
             </label>
@@ -54,13 +55,13 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
           }}
           maxLength={300}
           placeholder="예: 혼자 개발, 웹으로, 한 달 안에 첫 버전"
-          className="rounded-lg border border-zinc-300 px-3 py-2 text-base font-normal dark:border-zinc-700 dark:bg-zinc-900"
+          className={`${FIELD} font-normal`}
         />
       </label>
-      <button onClick={copy} className="rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+      <button onClick={copy} className={PRIMARY}>
         {status === "copied" ? "복사했습니다" : "프롬프트 복사"}
       </button>
-      <p role="status" className={status ? "-mt-2 text-xs text-zinc-500" : "sr-only"}>
+      <p role="status" className={status ? "-mt-2 text-xs text-muted" : "sr-only"}>
         {status === "copied" && "쓰는 AI의 대화창에 붙여 넣으세요. 웹 검색을 켜면 더 정확합니다."}
         {status === "failed" && "자동 복사가 막혀 있어 아래 글을 모두 선택해 두었습니다. 직접 복사해 주세요."}
       </p>
@@ -70,7 +71,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         value={prompt}
         rows={18}
         aria-label="만든 프롬프트"
-        className="rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm leading-relaxed dark:border-zinc-700 dark:bg-zinc-900"
+        className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm leading-relaxed"
       />
     </div>
   );

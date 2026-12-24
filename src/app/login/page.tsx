@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/submit-button";
+import { FIELD, PRIMARY } from "@/components/ui";
 import { AUTH_COOKIE, expectedToken, passwordToken } from "@/lib/auth";
 import { safePath } from "@/lib/path";
 
@@ -26,7 +28,7 @@ export default async function LoginPage({
 }) {
   const { next, error } = await searchParams;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-4 p-6">
       <h1 className="text-xl font-bold">idea-miner</h1>
       <form action={login} className="flex flex-col gap-3">
         <input type="hidden" name="next" value={next ?? "/"} />
@@ -34,13 +36,15 @@ export default async function LoginPage({
           type="password"
           name="password"
           placeholder="비밀번호"
+          aria-label="비밀번호"
+          autoComplete="current-password"
           autoFocus
-          className="rounded-lg border border-zinc-300 px-3 py-3 text-base dark:border-zinc-700 dark:bg-zinc-900"
+          className={FIELD}
         />
-        {error && <p className="text-sm text-red-600">비밀번호가 틀렸습니다.</p>}
-        <button className="rounded-lg bg-zinc-900 py-3 font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">비밀번호가 틀렸습니다.</p>}
+        <SubmitButton pendingText="확인 중…" className={PRIMARY}>
           들어가기
-        </button>
+        </SubmitButton>
       </form>
     </main>
   );

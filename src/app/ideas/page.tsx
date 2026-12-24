@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { SubmitButton } from "@/components/submit-button";
+import { Empty, FIELD, LIST, PRIMARY, Page, PageTitle, ROW } from "@/components/ui";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { addIdea } from "./actions";
@@ -16,14 +18,11 @@ export default async function IdeasPage() {
   const rows = (data ?? []) as IdeaRow[];
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-16">
-      <Link href="/" className="text-sm text-zinc-500">
-        ← 목록
-      </Link>
-      <h1 className="mt-2 text-xl font-bold">
-        아이디어 노트 <span className="text-sm font-normal text-zinc-500">{rows.length}</span>
-      </h1>
-      <form action={addIdea} className="mt-3 flex flex-col gap-2">
+    <Page>
+      <PageTitle title="아이디어 노트" count={`${rows.length}개`}>
+        떠오른 아이디어를 적으면 이미 올라온 비슷한 글을 찾아 줍니다.
+      </PageTitle>
+      <form action={addIdea} className="mt-4 flex flex-col gap-2">
         <textarea
           name="body"
           required
@@ -31,23 +30,23 @@ export default async function IdeasPage() {
           rows={3}
           aria-label="아이디어"
           placeholder="예: 교대근무표를 가족과 공유하는 달력 위젯"
-          className="rounded-lg border border-zinc-300 px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
+          className={FIELD}
         />
-        <button className="rounded-lg bg-zinc-900 py-2.5 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+        <SubmitButton pendingText="비슷한 글을 찾는 중…" className={PRIMARY}>
           적고 비슷한 글 찾기
-        </button>
+        </SubmitButton>
       </form>
-      <ul className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul className={`mt-4 ${LIST}`}>
         {rows.map((r) => (
           <li key={r.id}>
-            <Link href={`/ideas/${r.id}`} className="block py-3">
+            <Link href={`/ideas/${r.id}`} className={ROW}>
               <p className="line-clamp-3 whitespace-pre-wrap break-words font-medium leading-snug">{r.body}</p>
-              <p className="mt-1 text-xs text-zinc-500">{formatDate(r.created_at)}</p>
+              <p className="mt-1 text-xs text-muted">{formatDate(r.created_at)}</p>
             </Link>
           </li>
         ))}
-        {rows.length === 0 && <li className="py-10 text-center text-sm text-zinc-500">아직 적은 아이디어가 없습니다.</li>}
       </ul>
-    </main>
+      {rows.length === 0 && <Empty>아직 적은 아이디어가 없습니다.</Empty>}
+    </Page>
   );
 }

@@ -1,0 +1,112 @@
+import Link from "next/link";
+import { LinkPending } from "./nav";
+
+/** 여러 화면이 함께 쓰는 모양. 색은 globals.css 의 변수(line, surface, muted, accent)를 따른다 */
+export const FIELD =
+  "rounded-lg border border-line-strong bg-background px-3 py-2.5 text-base placeholder:text-zinc-400 focus:border-accent focus:outline-none dark:placeholder:text-zinc-500";
+export const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold";
+export const PRIMARY = `${BUTTON} bg-accent-strong text-white disabled:opacity-60`;
+export const SECONDARY = `${BUTTON} border border-line-strong hover:bg-surface`;
+export const DANGER = `${BUTTON} border border-red-300 text-red-600 dark:border-red-900 dark:text-red-400`;
+export const LINK = "font-semibold text-accent";
+export const LIST = "divide-y divide-line";
+/** 목록 한 줄. 넓은 화면에서 마우스를 올리면 누를 수 있다는 것이 보인다 */
+export const ROW = "-mx-4 block px-4 py-3.5 hover:bg-surface active:bg-surface";
+export const NOTE = "text-[13px] leading-relaxed text-muted";
+
+export function Page({ children }: { children: React.ReactNode }) {
+  return <main className="mx-auto w-full max-w-3xl px-4 pt-5 pb-12">{children}</main>;
+}
+
+export function PageTitle({ title, count, children }: { title: string; count?: string; children?: React.ReactNode }) {
+  return (
+    <div>
+      <h1 className="text-[22px] leading-tight font-bold">
+        {title}
+        {count && <span className="ml-2 text-sm font-normal text-muted">{count}</span>}
+      </h1>
+      {children && <p className={`mt-1.5 ${NOTE}`}>{children}</p>}
+    </div>
+  );
+}
+
+export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="-mt-2 -ml-2 inline-flex min-h-11 items-center px-2 text-sm text-muted">
+      ← {children}
+    </Link>
+  );
+}
+
+/** 옆으로 넘기는 칩 한 줄 */
+export function ChipRow({ label, wrap = false, children }: { label: string; wrap?: boolean; children: React.ReactNode }) {
+  return (
+    <nav aria-label={label} className={wrap ? "flex flex-wrap gap-2" : "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4"}>
+      {children}
+    </nav>
+  );
+}
+
+export function Chip({ href, on = false, count, children }: { href: string; on?: boolean; count?: number; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={on || undefined}
+      className={`flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap ${on ? "bg-foreground font-medium text-background" : "bg-surface text-soft"}`}
+    >
+      <LinkPending>
+        {children}
+        {count !== undefined && <span className="ml-1 text-xs opacity-70">{count.toLocaleString()}</span>}
+      </LinkPending>
+    </Link>
+  );
+}
+
+/** 검색칸. hidden 에는 검색해도 유지할 조건을 넣는다 */
+export function SearchForm({ action, q, placeholder, hidden }: { action: string; q: string; placeholder: string; hidden: Record<string, string> }) {
+  return (
+    <form action={action} role="search" className="flex gap-2">
+      {Object.entries(hidden).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
+      <input key={q} type="search" enterKeyHint="search" name="q" defaultValue={q} aria-label={placeholder} placeholder={placeholder} className={`min-w-0 flex-1 ${FIELD}`} />
+      <button className={`shrink-0 ${PRIMARY}`}>검색</button>
+    </form>
+  );
+}
+
+export function Pager({ page, lastPage, href }: { page: number; lastPage: number; href: (page: number) => string }) {
+  if (lastPage <= 1) return null;
+  return (
+    <nav aria-label="페이지" className="mt-6 grid grid-cols-3 items-center text-sm">
+      <span>
+        {page > 1 && (
+          <Link href={href(Math.min(page - 1, lastPage))} className={SECONDARY}>
+            <LinkPending>← 이전</LinkPending>
+          </Link>
+        )}
+      </span>
+      <span className="text-center text-muted tabular-nums">
+        {page} / {lastPage.toLocaleString()}
+      </span>
+      <span className="text-right">
+        {page < lastPage && (
+          <Link href={href(page + 1)} className={SECONDARY}>
+            <LinkPending>다음 →</LinkPending>
+          </Link>
+        )}
+      </span>
+    </nav>
+  );
+}
+
+export function Empty({ children, action }: { children: React.ReactNode; action?: { href: string; label: string } }) {
+  return (
+    <div className="py-14 text-center text-sm leading-relaxed text-muted">
+      <p>{children}</p>
+      {action && (
+        <Link href={action.href} className={`mt-4 ${SECONDARY} text-foreground`}>
+          {action.label}
+        </Link>
+      )}
+    </div>
+  );
+}

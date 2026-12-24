@@ -15,10 +15,11 @@ function articleId(formData: FormData): number {
 export async function saveArticle(formData: FormData) {
   await requireLogin();
   const id = articleId(formData);
-  const memo = String(formData.get("memo") ?? "").trim().slice(0, MEMO_MAX);
+  // 위쪽 '저장' 단추는 메모칸 없이 보낸다. 그때 이미 적어 둔 메모를 빈 값으로 덮어쓰지 않는다
+  const memo = formData.has("memo") ? { memo: String(formData.get("memo")).trim().slice(0, MEMO_MAX) } : {};
   const { error } = await db()
     .from("saved_articles")
-    .upsert({ article_id: id, memo, updated_at: new Date().toISOString() }, { onConflict: "article_id" });
+    .upsert({ article_id: id, ...memo, updated_at: new Date().toISOString() }, { onConflict: "article_id" });
   if (error) throw error;
   revalidatePath(`/articles/${id}`);
 }

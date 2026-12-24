@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Chip, ChipRow, Empty, LINK, LIST, Page, PageTitle, Pager, ROW } from "@/components/ui";
 import { TOPICS } from "@/lib/classify";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
@@ -8,10 +9,6 @@ import { articleHref } from "@/lib/path";
 export const metadata: Metadata = { title: "불편 모음 · idea-miner" };
 
 const PAGE_SIZE = 30;
-const CHIP = "shrink-0 rounded-full px-3 py-1";
-const CHIP_ON = "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900";
-const CHIP_OFF = "border border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300";
-const PAGER = "rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700";
 
 type PainRow = { id: number; title: string; created_at: string | null; topics: string[]; pains: string[] };
 
@@ -48,71 +45,47 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
   const rows = found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-16">
-      <Link href="/" className="text-sm text-zinc-500">
-        ← 목록
-      </Link>
-      <h1 className="mt-2 text-xl font-bold">
-        불편 모음 <span className="text-sm font-normal text-zinc-500">{found.length}</span>
-      </h1>
-      <p className="mt-1 text-xs text-zinc-500">
+    <Page>
+      <PageTitle title="불편 모음" count={`${found.length.toLocaleString()}개`}>
         사이드프로젝트 글에서 만든 사람이 불편했다고 적은 문장입니다. 단어로 골라서 엉뚱한 문장이 섞이거나 빠질 수 있습니다.
-      </p>
-      <nav aria-label="분야" className="mt-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
-        <Link href={href("")} aria-current={!topic || undefined} className={`${CHIP} ${!topic ? CHIP_ON : CHIP_OFF}`}>
-          전체 <span className="opacity-60">{all.length}</span>
-        </Link>
-        {counts.map((t) => (
-          <Link key={t.name} href={href(t.name)} aria-current={topic === t.name || undefined} className={`${CHIP} ${topic === t.name ? CHIP_ON : CHIP_OFF}`}>
-            {t.name} <span className="opacity-60">{t.cnt}</span>
-          </Link>
-        ))}
-      </nav>
+      </PageTitle>
+      <div className="mt-4">
+        <ChipRow label="분야">
+          <Chip href={href("")} on={!topic} count={all.length}>
+            전체
+          </Chip>
+          {counts.map((t) => (
+            <Chip key={t.name} href={href(t.name)} on={topic === t.name} count={t.cnt}>
+              {t.name}
+            </Chip>
+          ))}
+        </ChipRow>
+      </div>
       {topic && (
-        <Link href={`/prompt?topic=${encodeURIComponent(topic)}`} className="mt-3 block text-sm font-semibold text-blue-600 dark:text-blue-400">
+        <Link href={`/prompt?topic=${encodeURIComponent(topic)}`} className={`mt-2 inline-flex min-h-11 items-center text-sm ${LINK}`}>
           {topic} 분야로 AI 프롬프트 만들기 →
         </Link>
       )}
-      <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul className={`mt-2 ${LIST}`}>
         {rows.map((r) => (
           <li key={r.id}>
-            <Link href={articleHref(r.id, href(topic, page))} className="block py-4">
+            <Link href={articleHref(r.id, href(topic, page))} className={ROW}>
               {r.pains.map((s) => (
                 <p key={s} className="mb-1.5 break-words leading-relaxed">
                   {s}
                 </p>
               ))}
-              <p className="truncate text-sm text-zinc-600 dark:text-zinc-400">{r.title}</p>
-              <p className="mt-0.5 text-xs text-zinc-500">
+              <p className="truncate text-sm text-soft">{r.title}</p>
+              <p className="mt-0.5 text-xs text-muted">
                 {formatDate(r.created_at)}
                 {r.topics.length > 0 && ` · ${r.topics.join(" · ")}`}
               </p>
             </Link>
           </li>
         ))}
-        {rows.length === 0 && <li className="py-10 text-center text-sm text-zinc-500">아직 모은 문장이 없습니다.</li>}
       </ul>
-      {lastPage > 1 && (
-        <nav aria-label="페이지" className="mt-6 flex items-center justify-between text-sm">
-          {page > 1 ? (
-            <Link href={href(topic, page - 1)} className={PAGER}>
-              ← 이전
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-zinc-500">
-            {page} / {lastPage}
-          </span>
-          {page < lastPage ? (
-            <Link href={href(topic, page + 1)} className={PAGER}>
-              다음 →
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
-    </main>
+      {rows.length === 0 && <Empty>아직 모은 문장이 없습니다.</Empty>}
+      <Pager page={page} lastPage={lastPage} href={(n) => href(topic, n)} />
+    </Page>
   );
 }
