@@ -29,14 +29,21 @@ export type BidRow = {
 const SOFTWARE =
   /소프트웨어|(^|[^a-z])s\/?w([^a-z]|$)|홈페이지|누리집|웹\s?(사이트|서비스|페이지|기반)|모바일|(^|[^가-힣])(앱|어플)|애플리케이션|플랫폼|포털|챗봇|인공지능|(^|[^a-z])(ai|llm|isp|ismp|erp|db)([^a-z]|$)|빅데이터|데이터베이스|데이터\s?(구축|분석|수집|개방)|메타버스|디지털\s?트윈|클라우드|정보화|정보\s?시스템|전산\s?시스템|(관리|통합|지원|예약|업무|행정|안내|관제|검색|학습|서비스)\s?시스템\s?(구축|개발|고도화|개선|개편|재구축|유지|운영|기능)/i;
 
+/** 제목에 "플랫폼", "AI" 등이 들어 있어도 소프트웨어 일이 아닌 공고 (예: 소프트웨어센터 청소용역) */
+const NOT_SOFTWARE = /청소(?!년)|폐기물\s?(처리|수거|운반)|환경\s?미화|경비\s?용역|행사\s?대행|건립\s?공사|캐스팅|(?<!부트)캠프/;
+
 /** 정보화사업으로 표시됐거나 제목이 소프트웨어 일로 보이는 공고만 모은다 */
 export function isSoftwareBid(it: G2bItem): boolean {
-  return it.infoBizYn === "Y" || SOFTWARE.test(it.bidNtceNm ?? "");
+  const title = it.bidNtceNm ?? "";
+  return it.infoBizYn === "Y" || (SOFTWARE.test(title) && !NOT_SOFTWARE.test(title));
 }
+
+/** 마감일이 안 적힌 공고는 올라온 지 이만큼 지나기 전까지 접수 중으로 본다 (bid_facets 함수와 같은 값) */
+export const OPEN_DAYS_WITHOUT_CLOSE = 14;
 
 export function workOf(title: string): Work {
   if (/감리|컨설팅|타당성|연구\s?용역|전략\s?계획|(^|[^a-z])(isp|ismp|pmo|bpr)([^a-z]|$)/i.test(title)) return "plan";
-  if (/유지\s?(보수|관리)\s*(용역|사업|위탁)*[^가-힣]*$/.test(title)) return "maintain";
+  if (/유지\s?(보수|관리)\s*(용역|사업|위탁)*[^가-힣]*$|제3자\s?단가\s?\(유지/.test(title)) return "maintain";
   if (/구축|고도화|개편|제작|개발|구현|개선|기능\s?(추가|보강|강화)|전환/.test(title)) return "build";
   if (/유지\s?(보수|관리)|운영|위탁|관리/.test(title)) return "maintain";
   return "other";

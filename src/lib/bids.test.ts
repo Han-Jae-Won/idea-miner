@@ -31,9 +31,9 @@ test("날짜는 KST로 바꾼다", () => {
 });
 
 test("소프트웨어 공고만 고른다", () => {
-  for (const t of ["시민 참여 플랫폼 구축 용역", "2027년 대표 누리집 개편", "AI 민원 챗봇 개발", "통합예약시스템 고도화 사업", "관광 모바일 앱 제작"])
+  for (const t of ["시민 참여 플랫폼 구축 용역", "2027년 대표 누리집 개편", "AI 민원 챗봇 개발", "통합예약시스템 고도화 사업", "관광 모바일 앱 제작", "2027년 청소년 비행예방 스마트 AI CCTV 유지관리 용역", "RFID 음식물류폐기물 종량기 관리시스템 유지보수 용역"])
     assert.ok(isSoftwareBid({ bidNtceNm: t }), t);
-  for (const t of ["청사 청소 용역", "폐기물 처리 용역", "냉난방시스템 세척 용역", "정밀안전진단 용역", "SWEET 페스티벌 대행"])
+  for (const t of ["청사 청소 용역", "폐기물 처리 용역", "냉난방시스템 세척 용역", "정밀안전진단 용역", "SWEET 페스티벌 대행", "2027년 전남소프트웨어미래채움센터 청소용역", "항공 AI 혁신허브 출범식 행사대행"])
     assert.ok(!isSoftwareBid({ bidNtceNm: t }), t);
   assert.ok(isSoftwareBid({ bidNtceNm: "차세대 사업", infoBizYn: "Y" }));
 });
@@ -43,6 +43,7 @@ test("일 종류", () => {
   assert.equal(workOf("시스템 구축사업 통합 유지보수 용역(2027)"), "maintain");
   assert.equal(workOf("홈페이지 고도화 및 유지관리 추진"), "build");
   assert.equal(workOf("정보시스템 운영 위탁"), "maintain");
+  assert.equal(workOf("상용SW 제3자단가(유지관리)( 개발행위허가 업무지원시스템 Ver1.0)"), "maintain");
   assert.equal(workOf("차세대 시스템 구축 ISP 수립"), "plan");
 });
 

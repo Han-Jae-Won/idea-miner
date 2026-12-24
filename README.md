@@ -20,7 +20,7 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/saved` | 저장한 글과 메모 모아보기 (저장은 글 상세 화면에서) |
 | `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집). 제목이 비슷하고 마감일이 하루 이내인 글은 한 건으로 묶음 |
 | `src/app/bids` | 외주 공고: 나라장터 용역 공고 중 소프트웨어 일만 모아 보기 (고르는 규칙은 `src/lib/bids.ts`) |
-| `src/app/api/cron/bids` | Vercel Cron이 매일 07:30(KST) 무렵 호출 → 나라장터 공식 API로 새 공고 수집, 남은 시간에 지난 180일 공고 채우기 |
+| `src/app/api/cron/bids` | Vercel Cron이 매일 07:30(KST) 무렵 호출 → 나라장터 공식 API로 새 공고 수집, 남은 시간에 지난 180일 공고 채우기 (하루에 일주일 치 정도) |
 | `supabase/migrations/` | 테이블 스키마·집계 함수 |
 
 ## 수집 예절
