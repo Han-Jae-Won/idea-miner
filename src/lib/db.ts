@@ -31,6 +31,7 @@ export type ArticleRow = {
   kind: string | null;
   topics: string[];
   platforms: string[];
+  pains: string[];
   classifier_version: number;
   first_seen_at: string;
   updated_at: string;

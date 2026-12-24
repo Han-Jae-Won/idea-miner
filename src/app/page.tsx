@@ -68,11 +68,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16">
       <header className="z-10 -mx-4 sm:sticky sm:top-0 border-b border-zinc-200 bg-background/95 px-4 pt-4 pb-3 backdrop-blur dark:border-zinc-800">
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
           <Link href="/" className="shrink-0 text-lg font-bold">
             idea-miner
           </Link>
           <span className="flex items-baseline gap-3">
+            <Link href="/pains" className={NAV}>
+              불편
+            </Link>
+            <Link href="/ideas" className={NAV}>
+              노트
+            </Link>
             <Link href="/saved" className={NAV}>
               저장
             </Link>
