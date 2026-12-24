@@ -59,7 +59,17 @@ export function isEligible(target: string | null, who: Eligible): boolean {
 
 export function dDayLabel(d: number | null): string {
   if (d === null) return "마감 미정";
-  return d <= 0 ? "오늘 마감" : `D-${d}`;
+  if (d < 0) return "마감됨";
+  return d === 0 ? "오늘 마감" : `D-${d}`;
+}
+
+const DAY_MS = 86_400_000;
+
+/** 한국 날짜로 마감일까지 남은 날 (contests_open 뷰의 d_day 와 같은 계산). 지났으면 음수 */
+export function daysLeft(endDate: string | null, now: Date): number | null {
+  if (!endDate) return null;
+  const today = new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(endDate) - Date.parse(today)) / DAY_MS);
 }
 
 /** 크롤링한 주소이므로 http(s)만 링크로 쓴다 */
@@ -70,7 +80,6 @@ export function safeUrl(url: string): string | undefined {
 /** 같은 공모전으로 묶인 다른 글 (화면에서 링크로 남겨, 잘못 묶여도 찾아갈 수 있게 한다) */
 export type MergedContest = ContestRow & { others: Pick<ContestRow, "id" | "source" | "title" | "url">[] };
 
-const DAY_MS = 86_400_000;
 const SAME_TITLE = 0.8;
 /** 어느 공모전 제목에나 있어 비교에 도움이 안 되는 말 */
 const GENERIC = /공모전|공모|경진대회|경연대회|콘테스트|참가자|참여자|모집|선발/g;

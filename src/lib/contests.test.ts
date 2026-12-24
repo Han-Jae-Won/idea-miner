@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mergeContests, type ContestRow } from "./contests";
+import { dDayLabel, daysLeft, mergeContests, type ContestRow } from "./contests";
 
 let id = 0;
 function row(source: string, title: string, end_date: string | null, extra: Partial<ContestRow> = {}): ContestRow {
@@ -50,4 +50,14 @@ test("위비티보다 다른 사이트의 마감일을 쓰고, 빈 칸은 서로
   assert.equal(m.first_seen_at, "2026-12-21T00:00:00Z");
   assert.deepEqual(m.interests, ["dev_ai_startup", "video"]);
   assert.deepEqual(m.others.map((o) => o.id), [w.id]);
+});
+
+test("남은 날은 한국 날짜로 센다", () => {
+  const now = new Date("2026-12-24T15:30:00Z"); // 한국은 25일 0시 30분
+  assert.equal(daysLeft("2026-12-25", now), 0);
+  assert.equal(daysLeft("2026-12-24", now), -1);
+  assert.equal(daysLeft("2027-01-01", now), 7);
+  assert.equal(daysLeft(null, now), null);
+  assert.equal(dDayLabel(-1), "마감됨");
+  assert.equal(dDayLabel(0), "오늘 마감");
 });
