@@ -2,6 +2,7 @@ import Link from "next/link";
 import { KIND_LABEL, PLATFORMS, TOPICS, type Kind } from "@/lib/classify";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
+import { IdeaChart, type IdeaPoint } from "./idea-chart";
 
 type MonthRow = { month: string; kind: string; cnt: number };
 type TopicRow = { topic: string; recent_cnt: number; base_cnt: number; recent_total: number; base_total: number; interest: number };
@@ -12,6 +13,7 @@ const BASE = 12; // 그 앞 12개월
 const MOVE = 3; // 비중이 이만큼(%p) 넘게 바뀌어야 늘었다/줄었다고 본다
 const INTERESTED = 55; // 관심도 50이 보통. 50 근처는 우연일 수 있어 조금 높게 잡는다
 const MIN_POSTS = 5; // 이보다 글이 적으면 관심도를 믿기 어려워 빈틈 후보에서 뺀다
+const FEW_POSTS = 20; // 이보다 적으면 보여 주되 우연일 수 있다고 표시한다
 
 const KIND_COLOR: Record<Kind, string> = {
   project: "bg-blue-600",
@@ -56,11 +58,17 @@ export default async function TrendsPage() {
   const byRecent = [...topicRows].sort((a, b) => b.recent - a.recent);
   const maxShare = Math.max(1, ...topicRows.map((t) => Math.max(t.recent, t.base)));
 
-  // 빈틈 1: 같은 달 글끼리 비교한 조회수 순위는 높은데, 최근 올라온 글은 적고 빠르게 늘지도 않는 분야
-  const medianRecent = median(topicRows.map((t) => t.recent));
-  const underserved = topicRows
-    .filter((t) => t.cnt >= MIN_POSTS && t.interest >= INTERESTED && t.recent <= medianRecent && t.change < MOVE)
-    .sort((a, b) => b.interest - a.interest);
+  // 아이디어 발굴 차트: 같은 달 글끼리 비교한 조회수 순위는 높은데 최근 올라온 글은 적은 분야를 찾는다.
+  // 그중 이미 빠르게 늘고 있는 분야는 빈틈 후보에서 빼고 따로 표시한다.
+  const medianCnt = median(topicRows.map((t) => Number(t.recent_cnt)));
+  const ideaPoints = topicRows
+    .filter((t) => t.cnt >= MIN_POSTS)
+    .map((t): IdeaPoint => {
+      const recentCnt = Number(t.recent_cnt);
+      const inZone = t.interest >= INTERESTED && recentCnt <= medianCnt;
+      return { topic: t.topic, recentCnt, few: t.cnt < FEW_POSTS, interest: t.interest, change: t.change, status: !inZone ? "none" : t.change < MOVE ? "gap" : "rising" };
+    });
+  const underserved = ideaPoints.filter((t) => t.status === "gap").sort((a, b) => b.interest - a.interest);
 
   // 빈틈 2: 분야 x 플랫폼 교차표
   const cell = new Map<string, number>();
@@ -77,6 +85,60 @@ export default async function TrendsPage() {
       <p className="mt-1 text-xs text-zinc-500">제목·태그·본문의 키워드로 자동 분류한 결과입니다 (규칙 기반이라 틀린 분류가 섞여 있습니다).</p>
 
       <section className="mt-6">
+        <h2 className="font-semibold">아이디어 발굴 차트</h2>
+        <p className="mt-1 text-xs text-zinc-500">
+          왼쪽 위로 갈수록 관심은 높은데 만든 사람이 적은 분야입니다. 세로 = 관심도: 같은 달에 올라온 글끼리 비교한 조회수 순위 (0~100, 50이 보통). 점을 누르면 자세히 볼 수 있습니다.
+        </p>
+        <IdeaChart points={ideaPoints} maxCnt={medianCnt} minInterest={INTERESTED} recentMonths={RECENT} fewPosts={FEW_POSTS} />
+
+        <h3 className="mt-6 text-sm font-semibold">노려볼 만한 분야</h3>
+        <p className="mt-1 text-xs text-zinc-500">
+          관심도 {INTERESTED} 이상, 최근 글 {medianCnt}개 이하(분야들의 중간값), 빠르게 늘고 있지 않은 분야입니다.
+        </p>
+        <ul className="mt-2 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+          {underserved.map((t) => (
+            <li key={t.topic}>
+              <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="flex justify-between py-2">
+                <span>{t.topic}</span>
+                <span className="text-xs text-zinc-500">
+                  관심도 {t.interest} · 최근 {RECENT}개월 {t.recentCnt}개{t.few ? " · 글 적음" : ""}
+                </span>
+              </Link>
+            </li>
+          ))}
+          {underserved.length === 0 && <li className="py-2 text-zinc-500">지금은 조건에 맞는 분야가 없습니다.</li>}
+        </ul>
+        <details className="mt-2 text-xs text-zinc-500">
+          <summary className="cursor-pointer py-1">차트 숫자를 표로 보기</summary>
+          <table className="mt-2 w-full tabular-nums">
+            <thead>
+              <tr className="text-right">
+                <th className="py-1 text-left font-normal">분야</th>
+                <th className="font-normal">관심도</th>
+                <th className="font-normal">최근 {RECENT}개월</th>
+                <th className="font-normal">비중 변화</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...ideaPoints]
+                .sort((a, b) => b.interest - a.interest)
+                .map((t) => (
+                  <tr key={t.topic} className="border-t border-zinc-200 text-right dark:border-zinc-800">
+                    <th className="py-1 text-left font-normal text-foreground">{t.topic}</th>
+                    <td>{t.interest}</td>
+                    <td>{t.recentCnt}개</td>
+                    <td>
+                      {t.change >= 0 ? "+" : "−"}
+                      {Math.abs(t.change).toFixed(1)}%p
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </details>
+      </section>
+
+      <section className="mt-10">
         <h2 className="font-semibold">월별 글 수 (최근 24개월)</h2>
         <div className="mt-3 flex h-40 items-end gap-[3px]">
           {monthList.map(([month, m]) => {
@@ -140,27 +202,7 @@ export default async function TrendsPage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="font-semibold">빈틈 후보 ① 관심은 높은데 만든 사람이 적은 분야</h2>
-        <p className="mt-1 text-xs text-zinc-500">
-          관심도 = 같은 달에 올라온 글끼리 비교한 조회수 순위 (0~100, 50이 보통). {INTERESTED} 이상이면서 최근 글이 적고, 빠르게 늘고 있지도 않은 분야만 보여 줍니다.
-        </p>
-        <ul className="mt-3 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-          {underserved.map((t) => (
-            <li key={t.topic}>
-              <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="flex justify-between py-2">
-                <span>{t.topic}</span>
-                <span className="text-xs text-zinc-500">
-                  관심도 {t.interest} · 최근 {RECENT}개월 {Number(t.recent_cnt)}개
-                </span>
-              </Link>
-            </li>
-          ))}
-          {underserved.length === 0 && <li className="py-2 text-zinc-500">지금은 조건에 맞는 분야가 없습니다.</li>}
-        </ul>
-      </section>
-
-      <section className="mt-10">
-        <h2 className="font-semibold">빈틈 후보 ② 분야 × 플랫폼 조합</h2>
+        <h2 className="font-semibold">빈틈 후보: 분야 × 플랫폼 조합</h2>
         <p className="mt-1 text-xs text-zinc-500">숫자 = 사이드프로젝트 글 수. 빈 칸은 아직 아무도 올리지 않은 조합입니다. 칸을 누르면 해당 글 목록.</p>
         <div className="-mx-4 mt-3 overflow-x-auto px-4">
           <table className="text-xs">
