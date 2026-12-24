@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 웹뷰는 앱 테마가 어두운지를 보고 prefers-color-scheme 을 정하므로 밤에는 어두운 테마를 쓴다 -->
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+</resources>

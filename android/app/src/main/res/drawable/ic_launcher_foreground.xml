@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 전구: 가운데 66dp 안전 영역 안에 그린다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,29 A19,19 0 0,0 43,63.5 C45,65 46,67 46,69.5 L62,69.5 C62,67 63,65 65,63.5 A19,19 0 0,0 54,29 Z" />
+    <path
+        android:pathData="M47,75 H61 M50,80.5 H58"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

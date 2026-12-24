@@ -23,6 +23,7 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집). 제목이 비슷하고 마감일이 하루 이내인 글은 한 건으로 묶음 |
 | `src/app/bids` | 외주 공고: 나라장터 용역 공고 중 소프트웨어 일만 모아 보기 (고르는 규칙은 `src/lib/bids.ts`) |
 | `src/app/api/cron/bids` | Vercel Cron이 매일 07:30(KST) 무렵 호출 → 나라장터 공식 API로 새 공고 수집, 남은 시간에 지난 180일 공고 채우기 (하루에 일주일 치 정도) |
+| `android/` | 안드로이드 앱. 배포된 웹앱을 전체 화면으로 보여 주는 껍데기라, 웹을 고치면 앱을 다시 설치하지 않아도 바뀐 화면이 나옴 |
 | `supabase/migrations/` | 테이블 스키마·집계 함수 |
 
 ## 수집 예절
@@ -80,6 +81,18 @@ LLM 없이 제목·태그·본문의 키워드로 분류합니다.
 
 새 글과 본문을 가져올 때 자동으로 분류됩니다. 규칙(`src/lib/classify.ts`)을 고치면 `CLASSIFIER_VERSION`을 올리고
 Actions > backfill 을 `classify` 모드로 실행하면 전체가 다시 분류됩니다 (네트워크 요청 없음, 몇 분).
+
+## 안드로이드 앱 (APK)
+
+`android/`를 고쳐서 푸시하면 Actions > android 가 APK를 만들고 에뮬레이터에서 확인합니다. 결과물 `apk`는 임시 키로 서명되어 있으니,
+휴대폰에 넣기 전에 진짜 키로 다시 서명하세요. 저장소가 공개라 키 파일은 커밋하지 않습니다.
+처음 설치한 앱과 같은 키로 서명하고 `android/app/build.gradle`의 `versionCode`를 올려야 덮어 설치됩니다.
+
+```bash
+apksigner sign --ks idea-miner.keystore --out idea-miner.apk app-release.apk
+```
+
+웹 주소가 바뀌면 `MainActivity.java`의 `HOME`을 고치고 다시 만들어야 합니다.
 
 ## 로컬 실행
 
