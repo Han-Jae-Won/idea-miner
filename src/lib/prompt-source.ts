@@ -1,10 +1,11 @@
-import { excerpt, serviceLink, type PromptPost, type PromptSource } from "./benchmark-prompt";
+import { excerpt, onePerAuthor, serviceLink, type PromptPost, type PromptSource } from "./benchmark-prompt";
 import { formatWon } from "./bids";
 import { db, type ArticleRow } from "./db";
 import { formatDate } from "./format";
 import { ideaTerms } from "./ideas";
 
 const MAX_POSTS = 8;
+const CANDIDATES = MAX_POSTS * 5; // 같은 사람 글과 테스터 모집 글을 빼고도 남도록 넉넉히
 const MAX_PAINS = 8;
 const MAX_BIDS = 5;
 const EXCERPT = 200;
@@ -15,8 +16,8 @@ const BASE_MONTHS = 12;
 /** 품앗이로 조회수가 높아 "많이 본 글"에서 뺀다 (is_tester_post 함수와 같은 규칙) */
 const TESTER = /테스터|비공개\s?테스트|클로즈드\s?테스트|맞테스트|품앗이/;
 
-const POST_COLUMNS = "id,title,created_at,view_count,body_text,pains";
-type Post = Pick<ArticleRow, "id" | "title" | "created_at" | "view_count" | "body_text" | "pains">;
+const POST_COLUMNS = "id,title,author_id,created_at,view_count,body_text,pains";
+type Post = Pick<ArticleRow, "id" | "title" | "author_id" | "created_at" | "view_count" | "body_text" | "pains">;
 
 const okkyUrl = (id: number) => `https://okky.kr/articles/${id}`;
 
@@ -34,16 +35,17 @@ function toPromptPost(p: Post): PromptPost {
 const uniquePains = (posts: Pick<Post, "pains">[]) => [...new Set(posts.flatMap((p) => p.pains))].slice(0, MAX_PAINS);
 
 /** 아이디어 문장과 낱말이 겹치는 글 (아이디어 노트의 "비슷한 글"과 같은 방식) */
-async function similarPosts(text: string, exceptId?: number): Promise<Post[]> {
+async function similarPosts(text: string, except?: Post): Promise<Post[]> {
   const terms = ideaTerms(text);
   if (terms.length === 0) return [];
-  const found = await db().rpc("similar_articles", { terms, max_count: MAX_POSTS + 1 });
+  const found = await db().rpc("similar_articles", { terms, max_count: CANDIDATES });
   if (found.error) throw found.error;
-  const ids = (found.data as { id: number }[]).map((r) => r.id).filter((id) => id !== exceptId).slice(0, MAX_POSTS);
+  const ids = (found.data as { id: number }[]).map((r) => r.id).filter((id) => id !== except?.id);
   if (ids.length === 0) return [];
   const { data, error } = await db().from("articles").select(POST_COLUMNS).in("id", ids);
   if (error) throw error;
-  return (data as Post[]).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); // 비슷한 순서 유지
+  const posts = (data as Post[]).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); // 비슷한 순서 유지
+  return onePerAuthor(posts, except?.author_id).slice(0, MAX_POSTS);
 }
 
 export async function ideaSource(idea: string): Promise<PromptSource> {
@@ -57,7 +59,7 @@ export async function postSource(id: number): Promise<PromptSource | null> {
   if (error) throw error;
   if (!data) return null;
   const post = data as Post;
-  const similar = await similarPosts(post.title, id);
+  const similar = await similarPosts(post.title, post);
   return {
     kind: "post",
     subject: post.title,
@@ -81,7 +83,7 @@ export async function topicSource(topic: string): Promise<PromptSource> {
       .contains("topics", [topic])
       .gte("created_at", since.toISOString())
       .order("view_count", { ascending: false, nullsFirst: false })
-      .limit(MAX_POSTS * 5), // 테스터 모집 글을 빼고도 남도록 넉넉히
+      .limit(CANDIDATES),
     db()
       .from("articles")
       .select("pains")
@@ -102,7 +104,7 @@ export async function topicSource(topic: string): Promise<PromptSource> {
   ]);
   for (const r of [popular, painful, bids, trends]) if (r.error) throw r.error;
 
-  const posts = (popular.data as Post[]).filter((p) => !TESTER.test(p.title)).slice(0, MAX_POSTS);
+  const posts = onePerAuthor((popular.data as Post[]).filter((p) => !TESTER.test(p.title))).slice(0, MAX_POSTS);
   const row = (trends.data as TopicRow[]).find((t) => t.topic === topic);
   return {
     kind: "topic",
