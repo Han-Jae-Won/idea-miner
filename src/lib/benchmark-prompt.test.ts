@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buildPrompt, excerpt, serviceLink, type PromptSource } from "./benchmark-prompt";
+
+const EMPTY: PromptSource = { kind: "idea", subject: "교대근무 달력", posts: [], pains: [], bids: [] };
+
+test("고른 요청만 번호를 이어서 넣는다", () => {
+  const p = buildPrompt(EMPTY, ["ideas", "benchmark"]);
+  assert.match(p, /1\. \*\*기존 서비스 벤치마킹/);
+  assert.match(p, /2\. \*\*아이디어/);
+  assert.doesNotMatch(p, /\*\*차별점\*\*/);
+});
+
+test("자료나 조건이 없으면 그 제목도 넣지 않는다", () => {
+  const p = buildPrompt(EMPTY, ["benchmark"], "  ");
+  assert.doesNotMatch(p, /참고 자료|내 조건|undefined|null/);
+});
+
+test("모은 자료와 조건을 담는다", () => {
+  const p = buildPrompt(
+    {
+      ...EMPTY,
+      kind: "topic",
+      subject: "음식·요리",
+      stats: "최근 3개월 글 10개",
+      posts: [{ title: "맛집 앱", date: "2026. 12. 19.", views: 5, okkyUrl: "https://okky.kr/articles/1", link: null, excerpt: "" }],
+      pains: ["레시피가 흩어져 있어 불편했습니다"],
+      bids: [{ title: "급식 앱 구축", org: null, budget: "4,500만원" }],
+    },
+    ["difference"],
+    "혼자 개발",
+  );
+  for (const s of ["혼자 개발", "최근 3개월 글 10개", "링크: https://okky.kr/articles/1", "- 레시피가 흩어져", "- 급식 앱 구축 · 4,500만원", "나라장터"]) assert.ok(p.includes(s), s);
+});
+
+test("서비스 링크: 신청서·OKKY 링크는 건너뛰고 끝의 문장부호는 뗀다", () => {
+  assert.equal(serviceLink("신청 https://forms.gle/abc 앱 (https://mohaman.kr/app)."), "https://mohaman.kr/app");
+  assert.equal(serviceLink("https://okky.kr/articles/1"), null);
+  assert.equal(serviceLink("여기 https://play.google.com/store/apps/details?id=a.b 입니다"), "https://play.google.com/store/apps/details?id=a.b");
+  assert.equal(serviceLink("주소는 https://a.kr/입니다"), "https://a.kr/");
+  assert.equal(serviceLink(null), null);
+});
+
+test("본문은 한 줄로 줄이고 길면 자른다", () => {
+  assert.equal(excerpt("가나\n다라 https://a.kr 마바", 100), "가나 다라 마바");
+  assert.equal(excerpt("가나다라", 2), "가나…");
+});

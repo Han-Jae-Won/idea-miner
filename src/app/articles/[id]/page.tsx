@@ -102,6 +102,11 @@ export default async function ArticlePage({ params, searchParams }: PageProps<"/
       >
         OKKY 원문 보기 ↗
       </a>
+      {a.kind === "project" && (
+        <Link href={`/prompt?article=${a.id}`} className="mt-2 ml-2 inline-block rounded-lg border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700">
+          AI 프롬프트 만들기
+        </Link>
+      )}
       <section className="mt-8 border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <h2 className="font-semibold">{memo === undefined ? "이 글 저장" : "★ 저장한 글"}</h2>
         <form action={saveArticle} className="mt-2 flex flex-col gap-2">

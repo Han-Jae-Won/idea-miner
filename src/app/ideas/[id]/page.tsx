@@ -48,6 +48,9 @@ export default async function IdeaPage({ params }: PageProps<"/ideas/[id]">) {
           고치고 다시 찾기
         </button>
       </form>
+      <Link href={`/prompt?idea=${id}`} className="mt-2 block rounded-lg border border-zinc-300 py-2.5 text-center text-sm font-semibold dark:border-zinc-700">
+        AI에 물어볼 프롬프트 만들기
+      </Link>
 
       <section className="mt-8">
         <h2 className="font-semibold">이미 올라온 비슷한 글</h2>
