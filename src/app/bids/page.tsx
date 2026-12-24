@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { WORK_LABEL, formatWon, type BidRow, type Work } from "@/lib/bids";
+import { OPEN_DAYS_WITHOUT_CLOSE, WORK_LABEL, formatWon, type BidRow, type Work } from "@/lib/bids";
 import { TOPICS } from "@/lib/classify";
 import type { BidState } from "@/lib/collect-bids";
 import { safeUrl } from "@/lib/contests";
@@ -45,7 +45,10 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
     .order("notice_at", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (!status) query = query.gt("close_at", now.toISOString());
+  if (!status) {
+    const since = new Date(now.getTime() - OPEN_DAYS_WITHOUT_CLOSE * 86_400_000).toISOString();
+    query = query.or(`close_at.gt.${now.toISOString()},and(close_at.is.null,notice_at.gt.${since})`);
+  }
   if (work !== "all") query = query.eq("work", work);
   if (topic) query = query.contains("topics", [topic]);
   if (q) query = query.or(`title.ilike.%${q}%,agency.ilike.%${q}%,demand_org.ilike.%${q}%`);
@@ -143,7 +146,7 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
                   <span className="font-semibold">{formatWon(b.budget)}</span>
                   <span className="text-zinc-500">
                     {" · "}
-                    {b.close_at ? (closed ? "마감됨" : `${formatDateTime(b.close_at)} 마감`) : "마감 미정"}
+                    {b.close_at ? (closed ? "마감됨" : `${formatDateTime(b.close_at)} 마감`) : "마감일은 공고에서 확인"}
                   </span>
                 </span>
                 <span className="mt-1 block text-xs text-zinc-500">
