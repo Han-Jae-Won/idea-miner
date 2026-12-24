@@ -14,7 +14,7 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/api/cron/collect` | Vercel Cron이 매일 07:00(KST) 호출 → 새 글 수집, 최근 7일 글 조회수 갱신 |
 | `src/app/` | 목록(검색·태그 필터)·상세 화면, 비밀번호 잠금 |
 | `src/lib/classify.ts` | 규칙(키워드) 기반 분류: 글 종류·분야·플랫폼 |
-| `src/app/trends` | 월별 추이, 분야별 비중 변화, 빈틈 후보(관심 대비 공급 적은 분야, 분야×플랫폼 빈 칸) |
+| `src/app/trends` | 아이디어 발굴 차트(관심도 × 최근 글 수), 월별 추이, 분야별 비중 변화, 분야×플랫폼 빈 칸 |
 | `src/app/saved` | 저장한 글과 메모 모아보기 (저장은 글 상세 화면에서) |
 | `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집) |
 | `supabase/migrations/` | 테이블 스키마·집계 함수 |
