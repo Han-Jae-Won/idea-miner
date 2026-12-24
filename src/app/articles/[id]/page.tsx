@@ -25,6 +25,13 @@ function Linkified({ text }: { text: string }) {
   );
 }
 
+function backLabel(path: string): string {
+  if (path === "/saved") return "저장한 글";
+  if (path.startsWith("/pains")) return "불편 모음";
+  if (path.startsWith("/ideas/")) return "아이디어";
+  return "목록";
+}
+
 export default async function ArticlePage({ params, searchParams }: PageProps<"/articles/[id]">) {
   const { id } = await params;
   const back = safePath((await searchParams).from);
@@ -45,7 +52,7 @@ export default async function ArticlePage({ params, searchParams }: PageProps<"/
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-16">
       <Link href={back} className="text-sm text-zinc-500">
-        ← {back === "/saved" ? "저장한 글" : "목록"}
+        ← {backLabel(back)}
       </Link>
       <h1 className="mt-3 text-xl font-bold leading-snug">{a.title}</h1>
       <p className="mt-2 text-xs text-zinc-500">

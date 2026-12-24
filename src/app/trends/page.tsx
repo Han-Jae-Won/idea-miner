@@ -5,14 +5,14 @@ import { db } from "@/lib/db";
 import { IdeaChart, type IdeaPoint } from "./idea-chart";
 
 type MonthRow = { month: string; kind: string; cnt: number };
-type TopicRow = { topic: string; recent_cnt: number; base_cnt: number; recent_total: number; base_total: number; interest: number };
+type TopicRow = { topic: string; recent_cnt: number; base_cnt: number; recent_total: number; base_total: number; interest: number | null; interest_cnt: number };
 type CellRow = { topic: string; platform: string; cnt: number };
 
 const RECENT = 3; // 최근 3개월
 const BASE = 12; // 그 앞 12개월
 const MOVE = 3; // 비중이 이만큼(%p) 넘게 바뀌어야 늘었다/줄었다고 본다
 const INTERESTED = 55; // 관심도 50이 보통. 50 근처는 우연일 수 있어 조금 높게 잡는다
-const MIN_POSTS = 5; // 이보다 글이 적으면 관심도를 믿기 어려워 빈틈 후보에서 뺀다
+const MIN_POSTS = 5; // 관심도를 계산한 글이 이보다 적으면 관심도를 믿기 어려워 빈틈 후보에서 뺀다
 const FEW_POSTS = 20; // 이보다 적으면 보여 주되 우연일 수 있다고 표시한다
 
 const KIND_COLOR: Record<Kind, string> = {
@@ -53,7 +53,7 @@ export default async function TrendsPage() {
   const topicRows = data.map((t) => {
     const recent = recentTotal ? (Number(t.recent_cnt) / recentTotal) * 100 : 0;
     const base = baseTotal ? (Number(t.base_cnt) / baseTotal) * 100 : 0;
-    return { ...t, cnt: Number(t.recent_cnt) + Number(t.base_cnt), interest: Number(t.interest), recent, base, change: recent - base };
+    return { ...t, cnt: Number(t.interest_cnt), interest: Number(t.interest ?? 0), recent, base, change: recent - base };
   });
   const byRecent = [...topicRows].sort((a, b) => b.recent - a.recent);
   const maxShare = Math.max(1, ...topicRows.map((t) => Math.max(t.recent, t.base)));
@@ -87,7 +87,7 @@ export default async function TrendsPage() {
       <section className="mt-6">
         <h2 className="font-semibold">아이디어 발굴 차트</h2>
         <p className="mt-1 text-xs text-zinc-500">
-          왼쪽 위로 갈수록 관심은 높은데 만든 사람이 적은 분야입니다. 세로 = 관심도: 같은 달에 올라온 글끼리 비교한 조회수 순위 (0~100, 50이 보통). 점을 누르면 자세히 볼 수 있습니다.
+          왼쪽 위로 갈수록 관심은 높은데 만든 사람이 적은 분야입니다. 세로 = 관심도: 같은 달에 올라온 글끼리 비교한 조회수 순위 (0~100, 50이 보통). 서로 눌러 주는 품앗이가 많은 테스터 모집 글은 관심도에서 뺐습니다. 점을 누르면 자세히 볼 수 있습니다.
         </p>
         <IdeaChart points={ideaPoints} maxCnt={medianCnt} minInterest={INTERESTED} recentMonths={RECENT} fewPosts={FEW_POSTS} />
 

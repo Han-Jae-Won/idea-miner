@@ -1,17 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { AUTH_COOKIE, expectedToken } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { requireLogin } from "@/lib/require-login";
 
 const MEMO_MAX = 1000;
-
-/** 서버 액션은 주소만 알면 직접 부를 수 있으므로 proxy 와 별도로 여기서도 로그인을 확인한다. */
-async function requireLogin() {
-  const expected = await expectedToken();
-  if (expected && (await cookies()).get(AUTH_COOKIE)?.value !== expected) throw new Error("로그인이 필요합니다");
-}
 
 function articleId(formData: FormData): number {
   const id = Number(formData.get("id"));

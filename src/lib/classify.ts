@@ -1,8 +1,10 @@
+import { extractPains } from "./pains";
+
 /**
  * 규칙(키워드) 기반 분류기. LLM 없이 제목·태그·본문의 단어로 판단한다.
  * 규칙을 바꾸면 CLASSIFIER_VERSION 을 올리고 `npm run classify` 로 전체를 다시 분류한다.
  */
-export const CLASSIFIER_VERSION = 2;
+export const CLASSIFIER_VERSION = 3;
 
 export type Kind =
   | "project" // 직접 만든 서비스/앱 소개, 피드백·테스터 요청
@@ -128,7 +130,7 @@ export const TOPICS: Record<string, RegExp> = {
 export const PLATFORMS: Record<string, RegExp> = {
   "안드로이드": /안드로이드|android|플레이\s?스토어|play\s?store|구글\s?플레이|비공개\s?테스트|맞테스트/i,
   iOS: /\bios\b|아이폰|iphone|ipad|앱\s?스토어|app\s?store|testflight|swift/i,
-  "웹": /웹\s?(사이트|서비스|앱)|웹앱|사이트|브라우저|\bweb\b|홈페이지|https?:\/\/(?!play\.google|apps\.apple)/i,
+  "웹": /웹\s?(사이트|서비스|앱)|웹앱|사이트|브라우저|\bweb\b|홈페이지/i,
   "크롬 확장": /크롬\s?확장|확장\s?프로그램|chrome\s?extension|익스텐션|웨일\s?확장/i,
   "데스크톱": /윈도우|windows|macos|맥\s?앱|mac\s?app|데스크톱|데스크탑|exe\b|설치형|트레이/i,
   "봇·메신저": /디스코드|discord|텔레그램|telegram|카카오톡\s?봇|챗봇|슬랙|slack|\bbot\b|봇(?![가-힣])/i,
@@ -139,6 +141,8 @@ export type Classification = {
   kind: Kind;
   topics: string[];
   platforms: string[];
+  /** 글쓴이가 말한 불편 (사이드프로젝트 글만) */
+  pains: string[];
   classifier_version: number;
 };
 
@@ -178,9 +182,21 @@ export function classify(input: { title: string; tags?: string[] | null; bodyTex
   const platforms = Object.entries(PLATFORMS)
     .filter(([, re]) => re.test(hay))
     .map(([name]) => name);
+  // 링크는 어느 글에나 있어서, 다른 플랫폼 단서가 없고 자기 사이트로 보이는 링크가 있을 때만 웹으로 본다
+  if (platforms.length === 0 && hasOwnSiteLink(hay)) platforms.push("웹");
+  const pains = kind === "project" ? extractPains(input.bodyText) : [];
 
-  return { kind, topics, platforms, classifier_version: CLASSIFIER_VERSION };
+  return { kind, topics, platforms, pains, classifier_version: CLASSIFIER_VERSION };
 }
+
+/** 스토어·코드 저장소·신청서·영상·블로그가 아닌 링크가 있나 */
+function hasOwnSiteLink(text: string): boolean {
+  const hosts = [...text.matchAll(/https?:\/\/([^\s/<>"')]+)/gi)].map((m) => m[1].toLowerCase());
+  return hosts.some((h) => !NOT_OWN_SITE.test(h));
+}
+
+const NOT_OWN_SITE =
+  /(^|\.)(google\.com|goo\.gl|forms\.gle|apple\.com|github\.com|gitlab\.com|npmjs\.com|pypi\.org|youtube\.com|youtu\.be|instagram\.com|threads\.(net|com)|x\.com|twitter\.com|facebook\.com|linkedin\.com|kakao\.com|naver\.com|naver\.me|tistory\.com|velog\.io|medium\.com|brunch\.co\.kr|notion\.(so|site|com)|okky\.kr|discord\.(gg|com)|t\.me|slack\.com|onestore\.co\.kr)(:\d+)?$/;
 
 /**
  * 분야를 볼 때 빼야 하는 말. 그대로 두면
