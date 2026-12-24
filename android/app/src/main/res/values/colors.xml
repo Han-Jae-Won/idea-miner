@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 웹 화면의 --background, --foreground, --muted, --accent (src/app/globals.css) 와 같은 값 -->
+<!-- 웹 화면의 background, foreground, muted, accent 색 (src/app/globals.css) 와 같은 값 -->
 <resources>
     <color name="background">#FFFFFF</color>
     <color name="foreground">#18181B</color>
