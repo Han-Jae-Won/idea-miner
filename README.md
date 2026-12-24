@@ -19,6 +19,8 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/ideas` | 내 아이디어 노트. 적은 낱말이 겹치는 사이드프로젝트 글을 찾아 줌 (`similar_articles` 함수) |
 | `src/app/saved` | 저장한 글과 메모 모아보기 (저장은 글 상세 화면에서) |
 | `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집). 제목이 비슷하고 마감일이 하루 이내인 글은 한 건으로 묶음 |
+| `src/app/bids` | 외주 공고: 나라장터 용역 공고 중 소프트웨어 일만 모아 보기 (고르는 규칙은 `src/lib/bids.ts`) |
+| `src/app/api/cron/bids` | Vercel Cron이 매일 07:30(KST) 무렵 호출 → 나라장터 공식 API로 새 공고 수집, 남은 시간에 지난 180일 공고 채우기 |
 | `supabase/migrations/` | 테이블 스키마·집계 함수 |
 
 ## 수집 예절
@@ -26,6 +28,12 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 - `robots.txt`가 막아 둔 `/api/`는 쓰지 않고 공개 페이지(`/events/promote`, `/articles/{id}`)만 읽습니다.
 - 정체를 밝히는 User-Agent(`idea-miner/0.1 …`)를 쓰고, 요청 사이 3초씩 쉽니다 (`CRAWL_DELAY_MS`).
 - 403(차단) 응답이 오면 5분·15분·30분 쉬었다가 다시 시도하고, 그래도 막히면 멈춥니다.
+
+## 외주 공고 (나라장터)
+
+조달청 [나라장터 입찰공고정보서비스](https://www.data.go.kr/data/15129394/openapi.do) 공식 API를 씁니다 (무료, 이용허락범위 제한 없음).
+위 페이지에서 활용신청을 한 뒤 인증키를 `DATA_GO_KR_KEY`에 넣으세요. 담당자 이름·연락처는 저장하지 않습니다.
+위시켓과 크몽은 약관·고지에서 자동 수집을 금지하고 있어 모으지 않습니다 (2026-12-24 확인).
 
 ## 처음 설정
 
@@ -80,6 +88,6 @@ npm run dev
 ## Vercel 배포
 
 1. Vercel에서 이 저장소를 Import
-2. 환경변수 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_PASSWORD`, `CRON_SECRET` 등록
+2. 환경변수 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_PASSWORD`, `CRON_SECRET`, `DATA_GO_KR_KEY` 등록
 3. 배포하면 `vercel.json`의 Cron이 매일 `/api/cron/collect`를 호출해 새 글과 남은 본문을 채웁니다
    (한 번에 최대 약 50초 분량).
