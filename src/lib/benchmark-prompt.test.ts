@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildPrompt, excerpt, serviceLink, type PromptSource } from "./benchmark-prompt";
+import { buildPrompt, excerpt, onePerAuthor, serviceLink, type PromptSource } from "./benchmark-prompt";
 
 const EMPTY: PromptSource = { kind: "idea", subject: "교대근무 달력", posts: [], pains: [], bids: [] };
 
@@ -44,4 +44,10 @@ test("서비스 링크: 신청서·OKKY 링크는 건너뛰고 끝의 문장부�
 test("본문은 한 줄로 줄이고 길면 자른다", () => {
   assert.equal(excerpt("가나\n다라 https://a.kr 마바", 100), "가나 다라 마바");
   assert.equal(excerpt("가나다라", 2), "가나…");
+});
+
+test("글쓴이마다 하나만 남기고, 참고할 글을 쓴 사람의 글은 뺀다", () => {
+  const posts = [1, 2, 1, null, 3, null].map((author_id, id) => ({ id, author_id }));
+  assert.deepEqual(onePerAuthor(posts).map((p) => p.id), [0, 1, 3, 4, 5]);
+  assert.deepEqual(onePerAuthor(posts, 2).map((p) => p.id), [0, 3, 4, 5]);
 });

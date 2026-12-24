@@ -111,3 +111,14 @@ export function serviceLink(body: string | null | undefined): string | null {
   }
   return null;
 }
+
+/** 같은 서비스를 여러 번 홍보한 글이 자료를 다 차지하지 않도록 글쓴이마다 앞의 글 하나만 남긴다 */
+export function onePerAuthor<T extends { author_id: number | null }>(posts: T[], exceptAuthor?: number | null): T[] {
+  const seen = new Set<number>(exceptAuthor != null ? [exceptAuthor] : []);
+  return posts.filter(({ author_id: a }) => {
+    if (a === null) return true;
+    if (seen.has(a)) return false;
+    seen.add(a);
+    return true;
+  });
+}
