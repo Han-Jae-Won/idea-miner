@@ -68,6 +68,11 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
           </Link>
         ))}
       </nav>
+      {topic && (
+        <Link href={`/prompt?topic=${encodeURIComponent(topic)}`} className="mt-3 block text-sm font-semibold text-blue-600 dark:text-blue-400">
+          {topic} 분야로 AI 프롬프트 만들기 →
+        </Link>
+      )}
       <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-800">
         {rows.map((r) => (
           <li key={r.id}>

@@ -72,7 +72,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           <Link href="/" className="shrink-0 text-lg font-bold">
             idea-miner
           </Link>
-          <span className="flex items-baseline gap-3">
+          <span className="flex flex-wrap items-baseline gap-x-3">
             <Link href="/insights" className={NAV}>
               통찰
             </Link>
@@ -93,6 +93,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             </Link>
             <Link href="/trends" className={NAV}>
               트렌드
+            </Link>
+            <Link href="/prompt" className={NAV}>
+              프롬프트
             </Link>
           </span>
         </div>

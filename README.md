@@ -18,6 +18,7 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/insights` | 통찰: 글·불편·외주 공고·공모전·내 노트를 분야로 묶어 노려볼 분야, 만드는 쪽과 맡기는 쪽의 차이, 여러 기관이 되풀이해 맡기는 시스템, 가까운 마감을 보여 줌 (계산은 `src/lib/insights.ts`) |
 | `src/app/pains` | 불편 모음: 글쓴이가 "이게 불편해서 만들었다"고 적은 문장만 모아 보기 (고르는 규칙은 `src/lib/pains.ts`) |
 | `src/app/ideas` | 내 아이디어 노트. 적은 낱말이 겹치는 사이드프로젝트 글을 찾아 줌 (`similar_articles` 함수) |
+| `src/app/prompt` | AI 프롬프트: 기존 서비스 벤치마킹·차별점·아이디어를 묻는 글을 모은 자료와 함께 만들어 줌. 복사해서 쓰는 AI에 붙여 넣는 방식이라 AI를 직접 부르지 않음 (문구는 `src/lib/benchmark-prompt.ts`) |
 | `src/app/saved` | 저장한 글과 메모 모아보기 (저장은 글 상세 화면에서) |
 | `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집). 제목이 비슷하고 마감일이 하루 이내인 글은 한 건으로 묶음 |
 | `src/app/bids` | 외주 공고: 나라장터 용역 공고 중 소프트웨어 일만 모아 보기 (고르는 규칙은 `src/lib/bids.ts`) |
