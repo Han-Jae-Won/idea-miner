@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">idea-miner</string>
+    <string name="offline_title">화면을 불러오지 못했어요</string>
+    <string name="offline_hint">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="retry">다시 시도</string>
+    <string name="no_app">이 링크를 열 수 있는 앱이 없어요</string>
+</resources>

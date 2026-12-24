@@ -1,0 +1,40 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.hanjaewon.ideaminer"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.hanjaewon.ideaminer"
+        minSdk 26
+        targetSdk 35
+        // 새 APK 를 덮어 설치하려면 versionCode 를 올려야 한다
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // 테스트도 배포용(release) 빌드로 돌려서, 나눠 주는 것과 같은 앱을 확인한다
+    testBuildType "release"
+
+    buildTypes {
+        release {
+            // 저장소가 공개라 진짜 서명 키는 두지 않는다. 임시 키로 만들고, 나눠 주기 전에 다시 서명한다 (README)
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
+    androidTestImplementation "androidx.test:runner:1.6.2"
+    androidTestImplementation "androidx.test:core:1.6.1"
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+}
