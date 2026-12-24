@@ -16,7 +16,7 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/lib/classify.ts` | 규칙(키워드) 기반 분류: 글 종류·분야·플랫폼 |
 | `src/app/trends` | 월별 추이, 분야별 비중 변화, 빈틈 후보(관심 대비 공급 적은 분야, 분야×플랫폼 빈 칸) |
 | `src/app/saved` | 저장한 글과 메모 모아보기 (저장은 글 상세 화면에서) |
-| `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집) |
+| `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집). 제목이 비슷하고 마감일이 하루 이내인 글은 한 건으로 묶음 |
 | `supabase/migrations/` | 테이블 스키마·집계 함수 |
 
 ## 수집 예절
