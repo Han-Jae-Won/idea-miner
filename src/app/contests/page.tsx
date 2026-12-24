@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
+import { ContestItem } from "@/components/contest-item";
 import { FilterSelect } from "@/components/filter-select";
-import { Chip, ChipRow, Empty, LIST, Page, PageTitle, Pager, ROW, SearchForm } from "@/components/ui";
+import { Chip, ChipRow, Empty, LIST, Page, PageTitle, Pager, SearchForm } from "@/components/ui";
 import {
   ELIGIBLE_LABEL,
   INTEREST_LABEL,
   SOURCE_LABEL,
-  dDayLabel,
   isEligible,
   mergeContests,
-  safeUrl,
   type ContestRow,
   type Eligible,
   type Interest,
@@ -36,12 +35,6 @@ function href(base: Search, patch: Search) {
   return s ? `/contests?${s}` : "/contests";
 }
 
-function dDayColor(d: number | null): string {
-  if (d !== null && d <= 3) return "text-red-600 dark:text-red-400";
-  if (d !== null && d <= 7) return "text-amber-700 dark:text-amber-400";
-  return "text-muted";
-}
-
 export default async function ContestsPage({
   searchParams,
 }: {
@@ -56,7 +49,7 @@ export default async function ContestsPage({
   const page = Math.max(1, Math.floor(Number(one(sp.page))) || 1);
 
   // 접수 중인 공모전은 수백 건이라 한 번에 읽고 여기서 거른다 (칩에 붙는 건수도 같이 계산)
-  const [open, last] = await Promise.all([
+  const [open, last, saved] = await Promise.all([
     db()
       .from("contests_open")
       .select("id,source,title,host,interests,target,start_date,end_date,url,first_seen_at,d_day,prize_first,prize_total")
@@ -64,8 +57,11 @@ export default async function ContestsPage({
       .order("id", { ascending: false })
       .limit(1000),
     db().from("contest_crawl_runs").select("started_at").order("id", { ascending: false }).limit(1).maybeSingle(),
+    db().from("saved_contests").select("contest_id").order("created_at", { ascending: false }).limit(1000),
   ]);
   if (open.error) throw open.error;
+  if (saved.error) throw saved.error;
+  const savedIds = new Set((saved.data as { contest_id: number }[]).map((r) => r.contest_id));
 
   const all = mergeContests((open.data ?? []) as ContestRow[]);
   const inSource = (c: MergedContest, s: Source) => c.source === s || c.others.some((o) => o.source === s);
@@ -144,44 +140,7 @@ export default async function ContestsPage({
 
       <ul className={`mt-2 ${LIST}`}>
         {rows.map((c) => (
-          <li key={c.id}>
-            <a href={safeUrl(c.url)} target="_blank" rel="noopener noreferrer" className={ROW}>
-              <span className="flex gap-3">
-                <span className={`w-16 shrink-0 pt-0.5 text-sm font-semibold tabular-nums ${dDayColor(c.d_day)}`}>{dDayLabel(c.d_day)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium leading-snug break-words">{c.title}</span>
-                  <span className="mt-1 block text-xs text-muted">
-                    {[c.host, c.end_date && `${c.end_date.replaceAll("-", ".")} 마감`, SOURCE_LABEL[c.source as Source] ?? c.source]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  {(c.prize_first || c.prize_total) && (
-                    <span className="mt-1 block text-sm">
-                      {c.prize_first && <span className="font-semibold">1등 {c.prize_first}</span>}
-                      {c.prize_first && c.prize_total && <span className="text-muted"> · </span>}
-                      {c.prize_total && <span className="text-soft">총상금 {c.prize_total}</span>}
-                    </span>
-                  )}
-                  {c.target && <span className="mt-1 block text-xs text-soft">자격 {c.target}</span>}
-                  {c.interests.length > 0 && (
-                    <span className="mt-1 block text-xs text-accent">
-                      {c.interests.map((i) => INTEREST_LABEL[i as Interest] ?? i).join(" · ")}
-                    </span>
-                  )}
-                </span>
-              </span>
-            </a>
-            {c.others.length > 0 && (
-              <p className="-mt-2 pb-3 pl-19 text-xs text-muted">
-                같은 공모전{" "}
-                {c.others.map((o) => (
-                  <a key={o.id} href={safeUrl(o.url)} title={o.title} target="_blank" rel="noopener noreferrer" className="mr-2 inline-block py-1.5 underline">
-                    {SOURCE_LABEL[o.source as Source] ?? o.source} ↗
-                  </a>
-                ))}
-              </p>
-            )}
-          </li>
+          <ContestItem key={c.id} contest={c} saved={[c, ...c.others].some((x) => savedIds.has(x.id))} />
         ))}
       </ul>
       {rows.length === 0 && (

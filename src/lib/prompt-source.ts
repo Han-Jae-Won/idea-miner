@@ -1,5 +1,6 @@
 import { excerpt, onePerAuthor, serviceLink, type PromptPost, type PromptSource } from "./benchmark-prompt";
-import { formatWon } from "./bids";
+import { formatWon, type BidRow } from "./bids";
+import type { ContestRow } from "./contests";
 import { db, type ArticleRow } from "./db";
 import { formatDate } from "./format";
 import { ideaTerms } from "./ideas";
@@ -51,6 +52,50 @@ async function similarPosts(text: string, except?: Post): Promise<Post[]> {
 export async function ideaSource(idea: string): Promise<PromptSource> {
   const posts = await similarPosts(idea);
   return { kind: "idea", subject: idea, posts: posts.map(toPromptPost), pains: uniquePains(posts), bids: [] };
+}
+
+/** 공고·공모전 제목에 늘 나와서 비슷한 글을 찾는 데 방해되는 말 */
+const NOTICE_WORDS = /\d+(년도?|차|회|기)?|용역|사업|구축|고도화|유지\s?(보수|관리)|개발|제작|개선|개편|위탁|운영|시스템|재공고|긴급|공모전?|경진대회|해커톤|참가자|모집/g;
+
+/** 없는 공고면 null */
+export async function bidSource(id: string): Promise<PromptSource | null> {
+  const { data, error } = await db().from("bids").select("title,agency,demand_org,budget,topics").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const bid = data as Pick<BidRow, "title" | "agency" | "demand_org" | "budget" | "topics">;
+  const posts = await similarPosts(bid.title.replace(NOTICE_WORDS, " "));
+  const org = bid.demand_org ?? bid.agency;
+  return {
+    kind: "bid",
+    subject: bid.title,
+    facts: [org && `맡긴 기관: ${org}`, `예산: ${formatWon(bid.budget)}`, bid.topics.length > 0 && `분야: ${bid.topics.join(", ")}`].filter((f) => typeof f === "string"),
+    posts: posts.map(toPromptPost),
+    pains: uniquePains(posts),
+    bids: [],
+  };
+}
+
+/** 없는 공모전이면 null */
+export async function contestSource(id: number): Promise<PromptSource | null> {
+  const { data, error } = await db().from("contests").select("title,host,target,end_date,url,prize_total").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const c = data as Pick<ContestRow, "title" | "host" | "target" | "end_date" | "url" | "prize_total">;
+  const posts = await similarPosts(c.title.replace(NOTICE_WORDS, " "));
+  return {
+    kind: "contest",
+    subject: c.title,
+    facts: [
+      c.host && `주최: ${c.host}`,
+      c.end_date && `마감: ${c.end_date}`,
+      c.target && `자격: ${c.target}`,
+      c.prize_total && `총상금: ${c.prize_total}`,
+      `공고: ${c.url}`,
+    ].filter((f) => typeof f === "string"),
+    posts: posts.map(toPromptPost),
+    pains: uniquePains(posts),
+    bids: [],
+  };
 }
 
 /** 없는 글이면 null */

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { BID_COLUMNS, BidItem, type BidItemRow } from "@/components/bid-item";
 import { FilterSelect } from "@/components/filter-select";
-import { Chip, ChipRow, Empty, LIST, Page, PageTitle, Pager, ROW, SearchForm } from "@/components/ui";
-import { OPEN_DAYS_WITHOUT_CLOSE, WORK_LABEL, formatWon, type BidRow, type Work } from "@/lib/bids";
+import { Chip, ChipRow, Empty, LIST, Page, PageTitle, Pager, SearchForm } from "@/components/ui";
+import { OPEN_DAYS_WITHOUT_CLOSE, WORK_LABEL, type Work } from "@/lib/bids";
 import { TOPICS } from "@/lib/classify";
 import type { BidState } from "@/lib/collect-bids";
-import { safeUrl } from "@/lib/contests";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
 
@@ -37,7 +37,7 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
 
   let query = db()
     .from("bids")
-    .select("id,title,agency,demand_org,budget,notice_at,close_at,url,work,topics", { count: "exact" })
+    .select(`${BID_COLUMNS},saved_bids(bid_id)`, { count: "exact" })
     .or("notice_kind.is.null,notice_kind.not.like.*취소*")
     .order("notice_at", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false })
@@ -59,10 +59,7 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
   if (list.error && list.error.code !== "PGRST103") throw list.error;
   if (facets.error) throw facets.error;
 
-  const rows = (list.data ?? []) as Pick<
-    BidRow,
-    "id" | "title" | "agency" | "demand_org" | "budget" | "notice_at" | "close_at" | "url" | "work" | "topics"
-  >[];
+  const rows = (list.data ?? []) as unknown as (BidItemRow & { saved_bids: { bid_id: string } | null })[];
   const count = list.count ?? 0;
   const lastPage = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const counts = (facets.data ?? []) as { facet: string; name: string; cnt: number }[];
@@ -74,7 +71,7 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
   return (
     <Page>
       <PageTitle title="외주 공고" count={`${count.toLocaleString()}건`}>
-        나라장터에 올라온 소프트웨어 용역입니다. 누르면 공고 원문이 열립니다.
+        나라장터에 올라온 소프트웨어 용역입니다. 제목을 누르면 공고 원문이 열립니다.
       </PageTitle>
       <div className="mt-4 space-y-3">
         <SearchForm action="/bids" q={q} placeholder="공고명·기관 검색" hidden={{ work: work === DEFAULT_WORK ? "" : work, topic, status }} />
@@ -110,27 +107,9 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
       </div>
 
       <ul className={`mt-2 ${LIST}`}>
-        {rows.map((b) => {
-          const closed = b.close_at !== null && Date.parse(b.close_at) <= now.getTime();
-          return (
-            <li key={b.id}>
-              <a href={safeUrl(b.url ?? "")} target="_blank" rel="noopener noreferrer" className={ROW}>
-                <span className="block leading-snug font-medium break-words">{b.title}</span>
-                <span className="mt-1 block text-sm">
-                  <span className="font-semibold">{formatWon(b.budget)}</span>
-                  <span className="text-muted">
-                    {" · "}
-                    {b.close_at ? (closed ? "마감됨" : `${formatDateTime(b.close_at)} 마감`) : "마감일은 공고에서 확인"}
-                  </span>
-                </span>
-                <span className="mt-1 block text-xs text-muted">
-                  {[b.demand_org ?? b.agency, b.notice_at && `${formatDate(b.notice_at)} 게시`, work === "all" && WORK_LABEL[b.work]].filter(Boolean).join(" · ")}
-                </span>
-                {b.topics.length > 0 && <span className="mt-1 block text-xs text-accent">{b.topics.join(" · ")}</span>}
-              </a>
-            </li>
-          );
-        })}
+        {rows.map((b) => (
+          <BidItem key={b.id} bid={b} saved={b.saved_bids !== null} now={now} showWork={work === "all"} />
+        ))}
       </ul>
       {rows.length === 0 && (
         <Empty action={q || topic ? { href: href({ work, status }, {}), label: "조건 지우기" } : undefined}>{run ? "조건에 맞는 공고가 없습니다." : "아직 수집한 공고가 없습니다."}</Empty>

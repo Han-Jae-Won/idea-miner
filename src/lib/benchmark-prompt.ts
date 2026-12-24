@@ -13,12 +13,14 @@ export type PromptPost = { title: string; date: string; views: number; okkyUrl: 
 export type PromptBid = { title: string; org: string | null; budget: string };
 
 export type PromptSource = {
-  /** idea: 내가 적은 아이디어, topic: 분야, post: OKKY 에 올라온 남의 서비스 */
-  kind: "idea" | "topic" | "post";
+  /** idea: 내가 적은 아이디어, topic: 분야, post: OKKY 에 올라온 남의 서비스, bid: 외주 공고, contest: 공모전 */
+  kind: "idea" | "topic" | "post" | "bid" | "contest";
   /** 아이디어 글, 분야 이름, 또는 글 제목 */
   subject: string;
   /** kind 가 post 일 때 그 글의 내용과 링크 */
   detail?: { excerpt: string; link: string | null; okkyUrl: string };
+  /** kind 가 bid·contest 일 때 기관·예산·마감 같은 정보 한 줄씩 */
+  facts?: string[];
   /** 분야의 글 수·관심도 요약 */
   stats?: string;
   posts: PromptPost[];
@@ -30,8 +32,10 @@ const INTRO: Record<PromptSource["kind"], string> = {
   idea: "아래 아이디어로 서비스를 만들지 검토하고 있습니다.",
   topic: "아래 분야에서 새로 만들 서비스를 찾고 있습니다.",
   post: "아래 서비스를 참고해, 같은 문제를 더 잘 풀거나 다르게 푸는 서비스를 만들려고 합니다.",
+  bid: "아래는 공공기관이 돈을 주고 맡긴 일입니다. 여기서 드러난 수요를 실마리로, 여러 곳에 팔 수 있는 서비스를 찾고 있습니다.",
+  contest: "아래 공모전에 낼 서비스나 작품을 찾고 있습니다.",
 };
-const SUBJECT_LABEL: Record<PromptSource["kind"], string> = { idea: "내 아이디어", topic: "분야", post: "참고할 서비스" };
+const SUBJECT_LABEL: Record<PromptSource["kind"], string> = { idea: "내 아이디어", topic: "분야", post: "참고할 서비스", bid: "외주 공고", contest: "공모전" };
 
 export function buildPrompt(src: PromptSource, asks: Ask[], condition = ""): string {
   const out: string[] = [
@@ -58,9 +62,17 @@ export function buildPrompt(src: PromptSource, asks: Ask[], condition = ""): str
   return out.join("\n\n");
 }
 
+const BENCHMARK_SCOPE: Record<PromptSource["kind"], string> = {
+  idea: "같은 문제를 푸는",
+  topic: "이 분야의",
+  post: "같은 문제를 푸는",
+  bid: "이 공고와 같은 일을 하는",
+  contest: "이 공모전 주제에 맞는",
+};
+
 const REQUEST: Record<Ask, (src: PromptSource) => string> = {
   benchmark: (src) => `**기존 서비스 벤치마킹**
-   - ${src.kind === "topic" ? "이 분야의" : "같은 문제를 푸는"} 국내외 서비스를 5~8개 찾아 주세요.${src.posts.length > 0 ? " 참고 자료에 있는 것 말고 널리 쓰이는 서비스도 꼭 넣어 주세요." : ""}
+   - ${BENCHMARK_SCOPE[src.kind]} 국내외 서비스를 5~8개 찾아 주세요.${src.posts.length > 0 ? " 참고 자료에 있는 것 말고 널리 쓰이는 서비스도 꼭 넣어 주세요." : ""}
    - 표로 비교해 주세요: 서비스 이름과 링크, 주 사용자, 핵심 기능, 가격·수익 방식, 강점, 약점이나 사용자 불만.
    - 표 아래에 공통으로 잘하는 것과 공통으로 놓치는 것을 정리해 주세요.`,
   difference: (src) => `**차별점**
@@ -74,7 +86,7 @@ const REQUEST: Record<Ask, (src: PromptSource) => string> = {
 };
 
 function subject(src: PromptSource): string {
-  if (!src.detail) return src.subject;
+  if (!src.detail) return [src.subject, ...(src.facts ?? [])].join("\n");
   const { excerpt, link, okkyUrl } = src.detail;
   return [src.subject, link && `서비스 링크: ${link}`, `소개 글: ${okkyUrl}`, excerpt && `소개 내용: ${excerpt}`].filter(Boolean).join("\n");
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FilterSelect } from "@/components/filter-select";
-import { Chip, ChipRow, Empty, LINK, LIST, Page, PageTitle, Pager, ROW, SearchForm } from "@/components/ui";
+import { Chip, ChipRow, Empty, LINK, LIST, Page, Pager, ROW, SearchForm } from "@/components/ui";
 import { KIND_LABEL, PLATFORMS, TOPICS, type Kind } from "@/lib/classify";
 import { DETAIL_KINDS } from "@/lib/collect";
 import { db, type ArticleRow } from "@/lib/db";
@@ -70,8 +70,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
   return (
     <Page>
-      <PageTitle title="OKKY 홍보 글" />
-      <div className="mt-4 space-y-3">
+      <h1 className="sr-only">글</h1>
+      <div className="space-y-3">
         <SearchForm action="/" q={q} placeholder="제목·본문 검색" hidden={{ tag, kind: kind === DEFAULT_KIND ? "" : kind, topic, platform }} />
         <ChipRow label="글 종류">
           {([DEFAULT_KIND, "all", ...Object.keys(KIND_LABEL).filter((k) => k !== DEFAULT_KIND)] as (Kind | "all")[]).map((k) => (

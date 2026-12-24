@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { LinkPending } from "./nav";
+import { SubmitButton } from "./submit-button";
+
+const SMALL = "inline-flex min-h-10 items-center justify-center rounded-lg border px-3 text-[13px] font-medium whitespace-nowrap disabled:opacity-60";
+const PLAIN = `${SMALL} border-line-strong text-soft hover:bg-surface`;
+const SAVED = `${SMALL} border-amber-300 text-amber-700 dark:border-amber-900 dark:text-amber-400`;
+
+type Action = (formData: FormData) => Promise<void>;
+
+/** 목록 한 건 아래에 붙는 버튼 줄. promptHref 가 없으면 저장 버튼만 나온다 */
+export function ItemActions({
+  title,
+  ids,
+  saved,
+  save,
+  unsave,
+  promptHref,
+}: {
+  title: string;
+  ids: (string | number)[];
+  saved: boolean;
+  save: Action;
+  unsave: Action;
+  promptHref?: string;
+}) {
+  return (
+    <div role="group" aria-label={`${title} 버튼`} className="flex gap-2 pb-3.5">
+      <form action={saved ? unsave : save}>
+        {ids.map((id) => (
+          <input key={id} type="hidden" name="id" value={id} />
+        ))}
+        <SubmitButton pendingText={saved ? "취소 중…" : "저장 중…"} pressed={saved} className={saved ? SAVED : PLAIN}>
+          {saved ? "★ 저장됨" : "☆ 저장"}
+        </SubmitButton>
+      </form>
+      {promptHref && (
+        <Link href={promptHref} prefetch={false} className={PLAIN}>
+          <LinkPending>AI 프롬프트</LinkPending>
+        </Link>
+      )}
+    </div>
+  );
+}
