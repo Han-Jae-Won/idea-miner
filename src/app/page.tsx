@@ -73,6 +73,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             idea-miner
           </Link>
           <span className="flex flex-wrap items-baseline gap-x-3">
+            <Link href="/insights" className={NAV}>
+              통찰
+            </Link>
             <Link href="/pains" className={NAV}>
               불편
             </Link>
