@@ -10,6 +10,8 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.Uri;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.webkit.WebView;
 
 import androidx.test.core.app.ActivityScenario;
@@ -51,12 +53,29 @@ public class MainActivityTest {
             Instrumentation inst = InstrumentationRegistry.getInstrumentation();
             Instrumentation.ActivityMonitor monitor = inst.addMonitor(okky,
                     new Instrumentation.ActivityResult(Activity.RESULT_OK, null), true);
+            // 스크립트로 누른 새 창 링크는 팝업으로 막힐 수 있어, 화면을 덮는 링크를 만들어 손가락처럼 누른다
             js(scenario, "(() => { const a = document.createElement('a'); a.href = 'https://okky.kr/articles/1';"
-                    + " a.target = '_blank'; document.body.append(a); a.click(); })()");
+                    + " a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'okky';"
+                    + " a.style.cssText = 'position:fixed;inset:0;z-index:999'; document.body.append(a); })()");
+            Thread.sleep(1000);
+            tapCenter(inst, scenario);
             for (int i = 0; i < 50 && monitor.getHits() == 0; i++) Thread.sleep(200);
             assertEquals(1, monitor.getHits());
             assertEquals("\"idea-miner-alpha.vercel.app\"", js(scenario, "location.hostname"));
         }
+    }
+
+    private static void tapCenter(Instrumentation inst, ActivityScenario<MainActivity> scenario) {
+        int[] at = new int[2];
+        scenario.onActivity(a -> {
+            WebView web = a.findViewById(R.id.web);
+            web.getLocationOnScreen(at);
+            at[0] += web.getWidth() / 2;
+            at[1] += web.getHeight() / 2;
+        });
+        long now = SystemClock.uptimeMillis();
+        inst.sendPointerSync(MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, at[0], at[1], 0));
+        inst.sendPointerSync(MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, at[0], at[1], 0));
     }
 
     private static String js(ActivityScenario<MainActivity> scenario, String code) throws Exception {

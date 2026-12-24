@@ -50,3 +50,11 @@ jobs:
           path: |
             android/check/
             android/app/build/reports/
+      - name: 결과를 로그로 내보내기 (임시)
+        if: always()
+        run: |
+          for f in android/app/build/outputs/apk/release/app-release.apk android/check/*.png; do
+            [ -f "$f" ] || continue
+            echo "@@BEGIN $(basename "$f")"; base64 -w 1000 "$f"; echo "@@END"
+          done
+          grep -E 'chromium|START u0|okky|AndroidRuntime' android/check/logcat.txt | tail -40 || true
