@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { KIND_LABEL, type Kind } from "@/lib/classify";
+import { FilterSelect } from "@/components/filter-select";
+import { Chip, ChipRow, Empty, LINK, LIST, Page, PageTitle, Pager, ROW, SearchForm } from "@/components/ui";
+import { KIND_LABEL, PLATFORMS, TOPICS, type Kind } from "@/lib/classify";
 import { DETAIL_KINDS } from "@/lib/collect";
 import { db, type ArticleRow } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -7,7 +9,6 @@ import { articleHref } from "@/lib/path";
 
 const PAGE_SIZE = 30;
 const DEFAULT_KIND = "project"; // 광고가 섞이지 않게 사이드프로젝트를 먼저 보여 준다
-const NAV = "shrink-0 text-sm font-semibold whitespace-nowrap text-blue-600 dark:text-blue-400";
 
 type Search = { q?: string; tag?: string; kind?: string; topic?: string; platform?: string; page?: string };
 
@@ -63,174 +64,94 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const here = href(base, { page: page > 1 ? String(page) : undefined });
   const count = list.count ?? 0;
   const lastPage = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  const tagRows = (tags.data ?? []) as { tag: string; cnt: number }[];
+  const filtered = Boolean(q || tag || topic || platform);
   const lastRun = (last.data?.value as { at?: string; newCount?: number } | undefined) ?? undefined;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-16">
-      <header className="z-10 -mx-4 sm:sticky sm:top-0 border-b border-zinc-200 bg-background/95 px-4 pt-4 pb-3 backdrop-blur dark:border-zinc-800">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-          <Link href="/" className="shrink-0 text-lg font-bold">
-            idea-miner
-          </Link>
-          <span className="flex flex-wrap items-baseline gap-x-3">
-            <Link href="/insights" className={NAV}>
-              통찰
-            </Link>
-            <Link href="/pains" className={NAV}>
-              불편
-            </Link>
-            <Link href="/ideas" className={NAV}>
-              노트
-            </Link>
-            <Link href="/saved" className={NAV}>
-              저장
-            </Link>
-            <Link href="/contests" className={NAV}>
-              공모전
-            </Link>
-            <Link href="/bids" className={NAV}>
-              외주
-            </Link>
-            <Link href="/trends" className={NAV}>
-              트렌드
-            </Link>
-            <Link href="/prompt" className={NAV}>
-              프롬프트
-            </Link>
-          </span>
-        </div>
-        <form action="/" className="mt-3 flex gap-2">
-          {tag && <input type="hidden" name="tag" value={tag} />}
-          {kind !== DEFAULT_KIND && <input type="hidden" name="kind" value={kind} />}
-          {topic && <input type="hidden" name="topic" value={topic} />}
-          {platform && <input type="hidden" name="platform" value={platform} />}
-          <input
-            name="q"
-            defaultValue={q}
-            placeholder="제목·본문 검색"
-            className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
-          />
-          <button className="rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
-            검색
-          </button>
-        </form>
-        <div className="mt-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
+    <Page>
+      <PageTitle title="OKKY 홍보 글" />
+      <div className="mt-4 space-y-3">
+        <SearchForm action="/" q={q} placeholder="제목·본문 검색" hidden={{ tag, kind: kind === DEFAULT_KIND ? "" : kind, topic, platform }} />
+        <ChipRow label="글 종류">
           {([DEFAULT_KIND, "all", ...Object.keys(KIND_LABEL).filter((k) => k !== DEFAULT_KIND)] as (Kind | "all")[]).map((k) => (
-            <Link
-              key={k}
-              href={href(base, { kind: k, tag: undefined })}
-              className={`shrink-0 rounded-full px-3 py-1 ${kind === k ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "border border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"}`}
-            >
-              {k === "all" ? "전체" : KIND_LABEL[k]}{" "}
-              <span className="opacity-60">{((k === "all" ? total.count : kindCounts.get(k)) ?? 0).toLocaleString()}</span>
-            </Link>
+            <Chip key={k} href={href(base, { kind: k, tag: undefined })} on={kind === k} count={(k === "all" ? total.count : kindCounts.get(k)) ?? 0}>
+              {k === "all" ? "전체" : KIND_LABEL[k]}
+            </Chip>
           ))}
+        </ChipRow>
+        <div className="flex gap-2">
+          <FilterSelect label="분야" value={topic} options={options("모든 분야", topic, Object.keys(TOPICS), (v) => href(base, { topic: v }))} />
+          <FilterSelect label="플랫폼" value={platform} options={options("모든 플랫폼", platform, Object.keys(PLATFORMS), (v) => href(base, { platform: v }))} />
+          <FilterSelect
+            label="태그"
+            value={tag}
+            options={options("모든 태그", tag, tagRows.map((t) => t.tag), (v) => href(base, { tag: v }), (v) => {
+              const row = tagRows.find((t) => t.tag === v);
+              return row ? `#${v} (${row.cnt})` : `#${v}`;
+            })}
+          />
         </div>
-        {(topic || platform) && (
-          <div className="mt-2 flex flex-wrap gap-2 text-sm">
-            {topic && (
-              <Link href={href({ ...base, topic: undefined }, {})} className="rounded-full bg-blue-600 px-3 py-1 text-white">
-                분야: {topic} ✕
-              </Link>
-            )}
-            {platform && (
-              <Link href={href({ ...base, platform: undefined }, {})} className="rounded-full bg-blue-600 px-3 py-1 text-white">
-                플랫폼: {platform} ✕
-              </Link>
-            )}
-          </div>
-        )}
-        <div className="mt-2 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
-          {tag && (
-            <Link href={href({ ...base, tag: undefined }, {})} className="shrink-0 rounded-full bg-zinc-900 px-3 py-1 text-white dark:bg-zinc-100 dark:text-zinc-900">
-              #{tag} ✕
-            </Link>
-          )}
-          {((tags.data ?? []) as { tag: string; cnt: number }[])
-            .filter((t) => t.tag !== tag)
-            .map((t) => (
-              <Link
-                key={t.tag}
-                href={href(base, { tag: t.tag })}
-                className="shrink-0 rounded-full border border-zinc-300 px-3 py-1 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
-              >
-                #{t.tag} <span className="text-zinc-400">{t.cnt}</span>
-              </Link>
-            ))}
-        </div>
-      </header>
+      </div>
 
-      {(q || tag || topic || platform) && (
-        <p className="mt-3 flex justify-between text-sm text-zinc-500">
+      {filtered && (
+        <p className="mt-4 flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
           <span>
-            {kind === "all" ? "전체" : (KIND_LABEL[kind as Kind] ?? kind)}에서 {count.toLocaleString()}건
+            {kind === "all" ? "전체" : (KIND_LABEL[kind as Kind] ?? kind)}에서 <b className="text-foreground">{count.toLocaleString()}건</b>
           </span>
-          {kind !== "all" && (
-            <Link href={href(base, { kind: "all" })} className="font-semibold text-blue-600 dark:text-blue-400">
-              전체에서 찾기
+          <span className="flex gap-4">
+            {kind !== "all" && (
+              <Link href={href(base, { kind: "all" })} className={`py-2 ${LINK}`}>
+                전체에서 찾기
+              </Link>
+            )}
+            <Link href={href({ kind }, {})} className={`py-2 ${LINK}`}>
+              조건 지우기
             </Link>
-          )}
+          </span>
         </p>
       )}
 
-      <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul className={`mt-2 ${LIST}`}>
         {rows.map((a) => (
-          <li key={a.id} className="py-3">
-            <Link href={articleHref(a.id, here)} className="block">
-              <p className="font-medium leading-snug">
+          <li key={a.id}>
+            <Link href={articleHref(a.id, here)} className={ROW}>
+              <p className="leading-snug font-medium break-words">
                 {a.saved_articles && (
-                  <span className="mr-1 text-amber-500" aria-label="저장한 글">
+                  <span className="mr-1 text-amber-500" role="img" aria-label="저장한 글">
                     ★
                   </span>
                 )}
                 {kind === "all" && a.kind && a.kind !== "project" && (
-                  <span className="mr-1.5 rounded bg-zinc-100 px-1.5 py-0.5 align-middle text-[11px] font-normal text-zinc-500 dark:bg-zinc-800">
-                    {KIND_LABEL[a.kind as Kind] ?? a.kind}
-                  </span>
+                  <span className="mr-1.5 rounded bg-surface px-1.5 py-0.5 align-middle text-[11px] font-normal text-muted">{KIND_LABEL[a.kind as Kind] ?? a.kind}</span>
                 )}
                 {a.title}
               </p>
-              <p className="mt-1 text-xs text-zinc-500">
-                {formatDate(a.created_at)} · {a.author_nickname} · 조회 {a.view_count ?? 0} · 댓글 {a.note_count ?? 0}
+              {a.topics?.length > 0 && <p className="mt-1.5 truncate text-[13px] text-accent">{a.topics.join(" · ")}</p>}
+              <p className="mt-1 text-xs text-muted">
+                {formatDate(a.created_at)} · {a.author_nickname} · 조회 {(a.view_count ?? 0).toLocaleString()}
+                {a.note_count ? ` · 댓글 ${a.note_count}` : ""}
               </p>
-              {(a.topics?.length > 0 || a.tags.length > 0) && (
-                <p className="mt-1 truncate text-xs text-zinc-400">
-                  {a.topics?.length > 0 && <span className="text-blue-600/80 dark:text-blue-400/80">{a.topics.join(" · ")} </span>}
-                  {a.tags.map((t) => `#${t}`).join(" ")}
-                </p>
-              )}
             </Link>
           </li>
         ))}
-        {rows.length === 0 && <li className="py-10 text-center text-sm text-zinc-500">글이 없습니다.</li>}
       </ul>
+      {rows.length === 0 && <Empty action={filtered ? { href: href({ kind }, {}), label: "조건 지우기" } : undefined}>조건에 맞는 글이 없습니다.</Empty>}
 
-      <nav className="mt-6 flex items-center justify-between text-sm">
-        {page > 1 ? (
-          <Link href={href(base, { page: String(page - 1) })} className="rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
-            ← 이전
-          </Link>
-        ) : (
-          <span />
-        )}
-        <span className="text-zinc-500">
-          {page} / {lastPage}
-        </span>
-        {page < lastPage ? (
-          <Link href={href(base, { page: String(page + 1) })} className="rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
-            다음 →
-          </Link>
-        ) : (
-          <span />
-        )}
-      </nav>
+      <Pager page={page} lastPage={lastPage} href={(n) => href(base, { page: String(n) })} />
 
       {lastRun?.at && (
-        <p className="mt-8 text-center text-xs text-zinc-400">
+        <p className="mt-8 text-center text-xs text-muted">
           마지막 자동 수집 {formatDateTime(lastRun.at)} (새 글 {lastRun.newCount ?? 0}건)
           {pending.count ? ` · 본문 대기 ${pending.count.toLocaleString()}건` : ""}
         </p>
       )}
-    </main>
+    </Page>
   );
+}
+
+/** 선택칸 항목. 지금 고른 값이 목록에 없으면(드문 태그 등) 함께 넣는다 */
+function options(all: string, current: string, values: string[], to: (value: string) => string, label = (value: string) => value) {
+  const list = current && !values.includes(current) ? [current, ...values] : values;
+  return [{ value: "", label: all, href: to("") }, ...list.map((v) => ({ value: v, label: label(v), href: to(v) }))];
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Chip, ChipRow, LINK, NOTE, Page, PageTitle } from "@/components/ui";
 import { KIND_LABEL, PLATFORMS, TOPICS, type Kind } from "@/lib/classify";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
@@ -77,38 +78,42 @@ export default async function TrendsPage() {
   const platformNames = Object.keys(PLATFORMS);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-16">
-      <Link href="/" className="text-sm text-zinc-500">
-        ← 목록
-      </Link>
-      <h1 className="mt-2 text-xl font-bold">트렌드 · 빈틈</h1>
-      <p className="mt-1 text-xs text-zinc-500">제목·태그·본문의 키워드로 자동 분류한 결과입니다 (규칙 기반이라 틀린 분류가 섞여 있습니다).</p>
+    <Page>
+      <PageTitle title="트렌드 · 빈틈">제목·태그·본문의 키워드로 자동 분류한 결과입니다 (규칙 기반이라 틀린 분류가 섞여 있습니다).</PageTitle>
+      <div className="mt-4">
+        <ChipRow label="이 화면의 차례">
+          <Chip href="#chart">발굴 차트</Chip>
+          <Chip href="#monthly">월별 글 수</Chip>
+          <Chip href="#share">분야별 비중</Chip>
+          <Chip href="#gaps">분야 × 플랫폼</Chip>
+        </ChipRow>
+      </div>
 
-      <section className="mt-6">
-        <h2 className="font-semibold">아이디어 발굴 차트</h2>
-        <p className="mt-1 text-xs text-zinc-500">
+      <section id="chart" className="mt-6">
+        <h2 className="text-lg font-bold">아이디어 발굴 차트</h2>
+        <p className={`mt-1 ${NOTE}`}>
           왼쪽 위로 갈수록 관심은 높은데 만든 사람이 적은 분야입니다. 세로 = 관심도: 같은 달에 올라온 글끼리 비교한 조회수 순위 (0~100, 50이 보통). 서로 눌러 주는 품앗이가 많은 테스터 모집 글은 관심도에서 뺐습니다. 점을 누르면 자세히 볼 수 있습니다.
         </p>
         <IdeaChart points={ideaPoints} maxCnt={medianCnt} minInterest={INTERESTED} recentMonths={RECENT} fewPosts={FEW_POSTS} />
 
         <h3 className="mt-6 text-sm font-semibold">노려볼 만한 분야</h3>
-        <p className="mt-1 text-xs text-zinc-500">
+        <p className={`mt-1 ${NOTE}`}>
           관심도 {INTERESTED} 이상, 최근 글 {medianCnt}개 이하(분야들의 중간값), 빠르게 늘고 있지 않은 분야입니다.
         </p>
-        <ul className="mt-2 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+        <ul className="mt-2 divide-y divide-line text-sm">
           {underserved.map((t) => (
             <li key={t.topic}>
-              <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="flex justify-between py-2">
-                <span>{t.topic}</span>
-                <span className="text-xs text-zinc-500">
+              <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="flex min-h-11 items-center justify-between gap-3 py-2">
+                <span className={`shrink-0 ${LINK}`}>{t.topic}</span>
+                <span className="text-right text-xs text-muted">
                   관심도 {t.interest} · 최근 {RECENT}개월 {t.recentCnt}개{t.few ? " · 글 적음" : ""}
                 </span>
               </Link>
             </li>
           ))}
-          {underserved.length === 0 && <li className="py-2 text-zinc-500">지금은 조건에 맞는 분야가 없습니다.</li>}
+          {underserved.length === 0 && <li className="py-2 text-muted">지금은 조건에 맞는 분야가 없습니다.</li>}
         </ul>
-        <details className="mt-2 text-xs text-zinc-500">
+        <details className="mt-2 text-xs text-muted">
           <summary className="cursor-pointer py-1">차트 숫자를 표로 보기</summary>
           <table className="mt-2 w-full tabular-nums">
             <thead>
@@ -123,7 +128,7 @@ export default async function TrendsPage() {
               {[...ideaPoints]
                 .sort((a, b) => b.interest - a.interest)
                 .map((t) => (
-                  <tr key={t.topic} className="border-t border-zinc-200 text-right dark:border-zinc-800">
+                  <tr key={t.topic} className="border-t border-line text-right">
                     <th className="py-1 text-left font-normal text-foreground">{t.topic}</th>
                     <td>{t.interest}</td>
                     <td>{t.recentCnt}개</td>
@@ -138,8 +143,8 @@ export default async function TrendsPage() {
         </details>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-semibold">월별 글 수 (최근 24개월)</h2>
+      <section id="monthly" className="mt-10">
+        <h2 className="text-lg font-bold">월별 글 수 (최근 24개월)</h2>
         <div className="mt-3 flex h-40 items-end gap-[3px]">
           {monthList.map(([month, m]) => {
             const total = [...m.values()].reduce((a, b) => a + b, 0);
@@ -155,11 +160,11 @@ export default async function TrendsPage() {
             );
           })}
         </div>
-        <div className="mt-1 flex justify-between text-[10px] text-zinc-400">
+        <div className="mt-1 flex justify-between text-[11px] text-muted">
           <span>{monthList[0]?.[0].slice(0, 7)}</span>
           <span>{monthList.at(-1)?.[0].slice(0, 7)}</span>
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500">
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
           {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
             <span key={k} className="flex items-center gap-1">
               <span className={`inline-block h-2.5 w-2.5 rounded-sm ${KIND_COLOR[k]}`} />
@@ -169,13 +174,13 @@ export default async function TrendsPage() {
         </div>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-semibold">사이드프로젝트 분야별 비중</h2>
-        <p className="mt-1 text-xs text-zinc-500">
+      <section id="share" className="mt-10">
+        <h2 className="text-lg font-bold">사이드프로젝트 분야별 비중</h2>
+        <p className={`mt-1 ${NOTE}`}>
           사이드프로젝트 글 100개 중 몇 개인지: <span className="font-semibold text-blue-600">최근 {RECENT}개월</span> vs{" "}
-          <span className="text-zinc-400">이전 {BASE}개월</span>. 한 글이 여러 분야에 들 수 있습니다.
+          <span className="text-muted">이전 {BASE}개월</span>. 한 글이 여러 분야에 들 수 있습니다.
         </p>
-        <p className="mt-1 text-xs text-zinc-500">
+        <p className={`mt-1 ${NOTE}`}>
           전체 글은 월평균 {Math.round(baseTotal / BASE)}건에서 {Math.round(recentTotal / RECENT)}건이 됐습니다.
         </p>
         <ul className="mt-3 space-y-2.5">
@@ -184,33 +189,33 @@ export default async function TrendsPage() {
               <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="block">
                 <div className="flex items-baseline justify-between text-sm">
                   <span>{t.topic}</span>
-                  <span className={`text-xs ${t.change >= MOVE ? "font-semibold text-red-600 dark:text-red-400" : t.change <= -MOVE ? "font-semibold text-blue-600 dark:text-blue-400" : "text-zinc-500"}`}>
+                  <span className={`text-xs ${t.change >= MOVE ? "font-semibold text-red-600 dark:text-red-400" : t.change <= -MOVE ? "font-semibold text-accent" : "text-muted"}`}>
                     {t.base.toFixed(0)}% → {t.recent.toFixed(0)}%{t.change >= MOVE ? " ▲" : t.change <= -MOVE ? " ▼" : ""}
                   </span>
                 </div>
-                <div className="mt-1 h-1.5 rounded bg-zinc-100 dark:bg-zinc-800">
+                <div className="mt-1 h-1.5 rounded bg-surface">
                   <div className="h-1.5 rounded bg-blue-600" style={{ width: `${(t.recent / maxShare) * 100}%` }} />
                 </div>
-                <div className="mt-0.5 h-1 rounded bg-zinc-100 dark:bg-zinc-800">
+                <div className="mt-0.5 h-1 rounded bg-surface">
                   <div className="h-1 rounded bg-zinc-400" style={{ width: `${(t.base / maxShare) * 100}%` }} />
                 </div>
               </Link>
             </li>
           ))}
-          {byRecent.length === 0 && <li className="text-sm text-zinc-500">아직 분류된 글이 없습니다.</li>}
+          {byRecent.length === 0 && <li className="text-sm text-muted">아직 분류된 글이 없습니다.</li>}
         </ul>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-semibold">빈틈 후보: 분야 × 플랫폼 조합</h2>
-        <p className="mt-1 text-xs text-zinc-500">숫자 = 사이드프로젝트 글 수. 빈 칸은 아직 아무도 올리지 않은 조합입니다. 칸을 누르면 해당 글 목록.</p>
+      <section id="gaps" className="mt-10">
+        <h2 className="text-lg font-bold">빈틈 후보: 분야 × 플랫폼 조합</h2>
+        <p className={`mt-1 ${NOTE}`}>숫자 = 사이드프로젝트 글 수. 빈 칸은 아직 아무도 올리지 않은 조합입니다. 칸을 누르면 해당 글 목록.</p>
         <div className="-mx-4 mt-3 overflow-x-auto px-4">
           <table className="text-xs">
             <thead>
               <tr>
                 <th className="sticky left-0 bg-background" />
                 {platformNames.map((p) => (
-                  <th key={p} className="px-1 pb-1 align-bottom font-normal text-zinc-500">
+                  <th key={p} className="px-1 pb-1 align-bottom font-normal text-muted">
                     <div className="w-12 leading-tight">{p}</div>
                   </th>
                 ))}
@@ -239,7 +244,7 @@ export default async function TrendsPage() {
           </table>
         </div>
       </section>
-    </main>
+    </Page>
   );
 }
 

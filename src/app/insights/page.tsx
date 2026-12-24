@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { Chip, ChipRow, LINK, LIST, NOTE as NOTE_TEXT, Page, PageTitle, ROW } from "@/components/ui";
 import { formatWon } from "@/lib/bids";
 import { classify } from "@/lib/classify";
 import { mergeContests, safeUrl, type ContestRow } from "@/lib/contests";
@@ -34,8 +35,7 @@ import { articleHref } from "@/lib/path";
 export const metadata: Metadata = { title: "통찰 · idea-miner" };
 
 const HERE = "/insights";
-const LINK = "font-semibold text-blue-600 dark:text-blue-400";
-const NOTE = "mt-1 text-xs leading-relaxed text-zinc-500";
+const NOTE = `mt-1 ${NOTE_TEXT}`;
 const SUPPLY = "bg-[#257de0] dark:bg-[#338ced]";
 const DEMAND = "bg-[#f47230] dark:bg-[#e76624]";
 const CHART_ROWS = 8;
@@ -127,15 +127,11 @@ export default async function InsightsPage() {
   const unmet = systems.filter((s) => s.made <= 3)[0];
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-16">
-      <Link href="/" className="text-sm text-zinc-500">
-        ← 목록
-      </Link>
-      <h1 className="mt-2 text-xl font-bold">통찰</h1>
-      <p className={NOTE}>
+    <Page>
+      <PageTitle title="통찰">
         최근 {RECENT_MONTHS}개월 사이드프로젝트 글 {recentTotal.toLocaleString()}개, 불편을 적은 글 {painPosts.length.toLocaleString()}개, 접수 중인 구축·개발 공고{" "}
         {openBids.length.toLocaleString()}건, 개발·창업 공모전 {contests.length.toLocaleString()}건을 함께 본 결과입니다.
-      </p>
+      </PageTitle>
 
       <ul className="mt-4 space-y-2.5 text-[15px] leading-relaxed">
         {unmet && (
@@ -161,23 +157,34 @@ export default async function InsightsPage() {
         )}
       </ul>
 
-      <section className="mt-8">
-        <h2 className="font-semibold">지금 노려볼 분야</h2>
+      <div className="mt-6">
+        <ChipRow label="이 화면의 차례">
+          <Chip href="#best">노려볼 분야</Chip>
+          <Chip href="#signals">신호판</Chip>
+          <Chip href="#compare">만드는 쪽·맡기는 쪽</Chip>
+          <Chip href="#systems">되풀이되는 시스템</Chip>
+          <Chip href="#deadlines">가까운 마감</Chip>
+          <Chip href="#mine">내 아이디어</Chip>
+        </ChipRow>
+      </div>
+
+      <section id="best" className="mt-6">
+        <h2 className="text-lg font-bold">지금 노려볼 분야</h2>
         <p className={NOTE}>아래 신호판에서 신호가 가장 많이 켜진 분야입니다.</p>
         <ol className="mt-3 space-y-3">
           {best.map((t) => (
             <TopicCard key={t.topic} t={t} />
           ))}
-          {best.length === 0 && <li className="text-sm text-zinc-500">지금은 신호가 두 개 이상 켜진 분야가 없습니다.</li>}
+          {best.length === 0 && <li className="text-sm text-muted">지금은 신호가 두 개 이상 켜진 분야가 없습니다.</li>}
         </ol>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-semibold">분야별 신호판</h2>
+      <section id="signals" className="mt-10">
+        <h2 className="text-lg font-bold">분야별 신호판</h2>
         <p className={NOTE}>색이 칠해진 칸이 켜진 신호입니다. 숫자를 누르면 해당 목록으로 갑니다.</p>
         <table className="mt-3 w-full table-fixed border-separate border-spacing-x-0.5 border-spacing-y-0.5 text-xs">
           <thead>
-            <tr className="text-zinc-500">
+            <tr className="text-muted">
               <th className="w-[31%] pb-1 text-left font-normal">분야</th>
               {SIGNALS.map((s) => (
                 <th key={s} scope="col" className="pb-1 font-normal">
@@ -199,7 +206,7 @@ export default async function InsightsPage() {
             ))}
           </tbody>
         </table>
-        <details className="mt-2 text-xs leading-relaxed text-zinc-500">
+        <details className="mt-2 text-xs leading-relaxed text-muted">
           <summary className="cursor-pointer py-1">신호가 켜지는 기준</summary>
           <ul className="mt-1 list-disc space-y-1 pl-4">
             <li>관심: 같은 달 글끼리 비교한 조회수 순위가 {INTERESTED} 이상 (50이 보통). *는 글이 {FEW_POSTS}개 미만이라 우연일 수 있다는 표시입니다.</li>
@@ -215,14 +222,14 @@ export default async function InsightsPage() {
         </details>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-semibold">만드는 쪽과 맡기는 쪽</h2>
+      <section id="compare" className="mt-10">
+        <h2 className="text-lg font-bold">만드는 쪽과 맡기는 쪽</h2>
         <p className={NOTE}>
           사이드프로젝트 글과 공공 외주 공고가 각각 어느 분야에 쏠려 있는지 비교했습니다. 차이가 큰 분야 {chart.length}개이고, 위로 갈수록 맡기는 쪽이 더 많습니다.
         </p>
         {openBids.length > 0 ? (
           <>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
               <Key color={SUPPLY}>사이드프로젝트 글 (최근 {RECENT_MONTHS}개월)</Key>
               <Key color={DEMAND}>외주 공고 (접수 중)</Key>
             </div>
@@ -235,7 +242,7 @@ export default async function InsightsPage() {
                 </li>
               ))}
             </ul>
-            <details className="mt-3 text-xs text-zinc-500">
+            <details className="mt-3 text-xs text-muted">
               <summary className="cursor-pointer py-1">모든 분야를 표로 보기</summary>
               <table className="mt-2 w-full tabular-nums">
                 <thead>
@@ -248,7 +255,7 @@ export default async function InsightsPage() {
                 </thead>
                 <tbody>
                   {compared.map((r) => (
-                    <tr key={r.topic} className="border-t border-zinc-200 text-right dark:border-zinc-800">
+                    <tr key={r.topic} className="border-t border-line text-right">
                       <th scope="row" className="py-1 text-left font-normal text-foreground">
                         {r.topic}
                       </th>
@@ -263,16 +270,16 @@ export default async function InsightsPage() {
             </details>
           </>
         ) : (
-          <p className="mt-3 text-sm text-zinc-500">접수 중인 구축·개발 공고가 없어 비교할 수 없습니다.</p>
+          <p className="mt-3 text-sm text-muted">접수 중인 구축·개발 공고가 없어 비교할 수 없습니다.</p>
         )}
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-semibold">여러 기관이 되풀이해 맡기는 시스템</h2>
+      <section id="systems" className="mt-10">
+        <h2 className="text-lg font-bold">여러 기관이 되풀이해 맡기는 시스템</h2>
         <p className={NOTE}>
           기관마다 따로 돈을 들여 만드는 시스템은 하나로 만들어 여러 곳에 팔 수 있는 후보입니다. {oldestBid && `${formatDate(oldestBid)} 이후 `}구축·개발 공고에서 기관 3곳 이상이 맡긴 것만 모았습니다.
         </p>
-        <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-800">
+        <ul className={`mt-2 ${LIST}`}>
           {systems.map((s) => (
             <li key={s.name} className="py-3">
               <div className="flex items-baseline justify-between gap-3">
@@ -281,7 +288,7 @@ export default async function InsightsPage() {
                   기관 <b>{s.orgs}곳</b>
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-zinc-500">
+              <p className="mt-0.5 text-xs text-muted">
                 {s.budget !== null && `예산 중간값 ${formatWon(s.budget)} · `}
                 <Link href={`/?q=${encodeURIComponent(s.q)}`} className={LINK}>
                   &lsquo;{s.q}&rsquo;가 나오는 글 {s.made}개
@@ -291,22 +298,22 @@ export default async function InsightsPage() {
                   공고 찾기
                 </Link>
               </p>
-              {s.example && <p className="mt-1 truncate text-xs text-zinc-500">예: {s.example.title}</p>}
+              {s.example && <p className="mt-1 truncate text-xs text-muted">예: {s.example.title}</p>}
             </li>
           ))}
-          {systems.length === 0 && <li className="py-3 text-sm text-zinc-500">아직 되풀이되는 시스템이 보이지 않습니다.</li>}
+          {systems.length === 0 && <li className="py-3 text-sm text-muted">아직 되풀이되는 시스템이 보이지 않습니다.</li>}
         </ul>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-semibold">가까운 마감</h2>
+      <section id="deadlines" className="mt-10">
+        <h2 className="text-lg font-bold">가까운 마감</h2>
         <p className={NOTE}>개발·창업 공모전과 1억 원 이하 구축·개발 공고 중 마감이 가까운 것입니다.</p>
-        <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-800">
+        <ul className={`mt-2 ${LIST}`}>
           {soon.map((d) => (
             <li key={d.key}>
-              <a href={safeUrl(d.url)} target="_blank" rel="noopener noreferrer" className="block py-3">
+              <a href={safeUrl(d.url)} target="_blank" rel="noopener noreferrer" className={ROW}>
                 <span className="line-clamp-2 text-sm font-medium leading-snug break-words">{d.title}</span>
-                <span className="mt-0.5 block text-xs text-zinc-500">
+                <span className="mt-0.5 block text-xs text-muted">
                   {d.type === "contest" ? "공모전" : "외주"} · {d.type === "contest" ? formatDate(new Date(d.at).toISOString()) : formatDateTime(new Date(d.at).toISOString())} 마감
                   {d.budget !== null && ` · ${formatWon(d.budget)}`}
                   {d.prize && ` · 상금 ${d.prize}`}
@@ -314,9 +321,9 @@ export default async function InsightsPage() {
               </a>
             </li>
           ))}
-          {soon.length === 0 && <li className="py-3 text-sm text-zinc-500">마감이 정해진 항목이 없습니다.</li>}
+          {soon.length === 0 && <li className="py-3 text-sm text-muted">마감이 정해진 항목이 없습니다.</li>}
         </ul>
-        <p className="mt-1 flex gap-4 text-sm">
+        <p className="mt-2 flex gap-4 text-sm">
           <Link href="/contests?interest=dev_ai_startup" className={LINK}>
             공모전 전체 →
           </Link>
@@ -326,15 +333,15 @@ export default async function InsightsPage() {
         </p>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-semibold">내 아이디어와 켜진 신호</h2>
+      <section id="mine" className="mt-10">
+        <h2 className="text-lg font-bold">내 아이디어와 켜진 신호</h2>
         {mine.length > 0 ? (
-          <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-800">
+          <ul className={`mt-2 ${LIST}`}>
             {mine.map((m) => (
               <li key={m.key}>
-                <Link href={m.href} className="block py-3">
+                <Link href={m.href} className={ROW}>
                   <span className="line-clamp-2 text-sm font-medium leading-snug break-words">{m.text}</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-zinc-500">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-muted">
                     {m.kind} · {m.topics.length ? m.topics.map((name) => signalText(name, byTopic.get(name))).join(" / ") : "분야를 알 수 없음"}
                   </span>
                 </Link>
@@ -342,7 +349,7 @@ export default async function InsightsPage() {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm leading-relaxed text-zinc-500">
+          <p className="mt-2 text-sm leading-relaxed text-muted">
             <Link href="/ideas" className={LINK}>
               아이디어 노트
             </Link>
@@ -351,10 +358,10 @@ export default async function InsightsPage() {
         )}
       </section>
 
-      <p className="mt-10 text-xs leading-relaxed text-zinc-500">
+      <p className="mt-10 text-xs leading-relaxed text-muted">
         키워드 규칙으로 나눈 분야라 틀린 분류가 섞여 있습니다. 외주 공고는 {oldestBid ? `${formatDate(oldestBid)} 이후 것만 모였고, ` : ""}공공기관의 수요만 보여 줍니다. 운영·유지보수 공고는 계산에서 뺐습니다.
       </p>
-    </main>
+    </Page>
   );
 }
 
@@ -364,14 +371,14 @@ function TopicCard({ t }: { t: TopicInsight }) {
   const bid = [...t.bids].sort((a, b) => (a.budget ?? Infinity) - (b.budget ?? Infinity))[0];
   const contest = t.contests[0];
   return (
-    <li className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+    <li className="rounded-xl border border-line p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{t.topic}</h3>
-        <span className="shrink-0 text-xs text-zinc-500">
+        <span className="shrink-0 text-xs text-muted">
           신호 {t.score}/{SIGNALS.length}
         </span>
       </div>
-      <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+      <p className="mt-1 text-sm leading-relaxed text-soft">
         {t.interest !== null && `관심도 ${t.interest}${t.few ? "(글이 적어 우연일 수 있음)" : ""}, `}최근 {RECENT_MONTHS}개월 글 {t.posts}개, 비중 {points(t.change)}
         {t.change >= RISING && " (빠르게 느는 중)"}
       </p>
@@ -386,7 +393,7 @@ function TopicCard({ t }: { t: TopicInsight }) {
         {bid && (
           <Evidence label="외주">
             <a href={safeUrl(bid.url ?? "")} target="_blank" rel="noopener noreferrer" className="line-clamp-2">
-              {bid.title} <span className="text-zinc-500">({formatWon(bid.budget)})</span>
+              {bid.title} <span className="text-muted">({formatWon(bid.budget)})</span>
             </a>
           </Evidence>
         )}
@@ -420,7 +427,7 @@ function TopicCard({ t }: { t: TopicInsight }) {
 function Evidence({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3">
-      <dt className="w-11 shrink-0 text-xs leading-5 text-zinc-500">{label}</dt>
+      <dt className="w-11 shrink-0 text-xs leading-5 text-muted">{label}</dt>
       <dd className="min-w-0 flex-1 leading-snug break-words">{children}</dd>
     </div>
   );
@@ -436,7 +443,7 @@ function SignalCell({ t, s }: { t: TopicInsight; s: Signal }) {
     contest: { text: `${t.contests.length}건`, href: t.contests.length ? "/contests?interest=dev_ai_startup" : undefined },
   };
   const { text, href } = cell[s];
-  const box = `flex h-9 items-center justify-center rounded ${t.on[s] ? "bg-[#b6d5f8] font-semibold text-zinc-900 dark:bg-[#0f4a96] dark:text-white" : "bg-zinc-50 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"}`;
+  const box = `flex h-10 items-center justify-center rounded ${t.on[s] ? "bg-[#b6d5f8] font-semibold text-zinc-900 dark:bg-[#0f4a96] dark:text-white" : "bg-surface text-muted"}`;
   const body = (
     <>
       {text}
@@ -464,7 +471,7 @@ function Bar({ value, max, color }: { value: number; max: number; color: string 
   return (
     <div className="mt-0.5 flex items-center gap-1.5">
       <div className={`h-2.5 rounded-r ${color}`} style={{ width: `${(value / max) * 88}%` }} />
-      <span className="text-[11px] leading-none text-zinc-500 tabular-nums">{pct(value)}</span>
+      <span className="text-[11px] leading-none text-muted tabular-nums">{pct(value)}</span>
     </div>
   );
 }

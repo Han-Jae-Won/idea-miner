@@ -36,7 +36,7 @@ export function IdeaChart({ points, maxCnt, minInterest, recentMonths, fewPosts 
   const ranked = [...points].sort((a, b) => order(a) - order(b) || Number(a.few) - Number(b.few) || b.interest - a.interest);
   const [picked, setPicked] = useState<string | null>(null);
   const active = ranked.find((p) => p.topic === picked) ?? ranked[0];
-  if (!active) return <p className="mt-3 text-sm text-zinc-500">아직 분류된 글이 없습니다.</p>;
+  if (!active) return <p className="mt-3 text-sm text-muted">아직 분류된 글이 없습니다.</p>;
 
   // 글 수는 몇 분야에 몰려 있어 제곱근 눈금으로 적은 쪽을 넓게 펼친다
   const xMax = Math.max(10, maxCnt, ...points.map((p) => p.recentCnt)) * 1.08;
@@ -121,7 +121,7 @@ export function IdeaChart({ points, maxCnt, minInterest, recentMonths, fewPosts 
         ))}
       </svg>
 
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500">
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
         <Legend status="gap">노려볼 만함</Legend>
         <Legend status="rising">관심 높지만 빠르게 느는 중</Legend>
         <Legend status="none">나머지</Legend>
@@ -133,16 +133,16 @@ export function IdeaChart({ points, maxCnt, minInterest, recentMonths, fewPosts 
       <Link
         href={`/?topic=${encodeURIComponent(active.topic)}`}
         aria-live="polite"
-        className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2.5 dark:border-zinc-800"
+        className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5"
       >
         <span className="min-w-0">
           <span className="block text-sm font-semibold">{active.topic}</span>
-          <span className="mt-0.5 block text-xs text-zinc-500">
+          <span className="mt-0.5 block text-xs text-muted">
             관심도 {active.interest} · 최근 {active.recentCnt}개 · 비중 {active.change >= 0 ? "+" : "−"}
             {Math.abs(active.change).toFixed(1)}%p
           </span>
         </span>
-        <span className="shrink-0 text-sm font-semibold text-blue-600 dark:text-blue-400">글 보기 →</span>
+        <span className="shrink-0 text-sm font-semibold text-accent">글 보기 →</span>
       </Link>
     </div>
   );

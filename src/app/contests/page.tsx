@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { FilterSelect } from "@/components/filter-select";
+import { Chip, ChipRow, Empty, LIST, Page, PageTitle, Pager, ROW, SearchForm } from "@/components/ui";
 import {
   ELIGIBLE_LABEL,
   INTEREST_LABEL,
@@ -20,9 +21,6 @@ import { formatDateTime } from "@/lib/format";
 export const metadata: Metadata = { title: "공모전 · idea-miner" };
 
 const PAGE_SIZE = 30;
-const CHIP = "shrink-0 rounded-full px-3 py-1";
-const CHIP_ON = "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900";
-const CHIP_OFF = "border border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300";
 
 type Param = "q" | "interest" | "target" | "source" | "sort" | "page";
 type Search = Partial<Record<Param, string>>;
@@ -41,7 +39,7 @@ function href(base: Search, patch: Search) {
 function dDayColor(d: number | null): string {
   if (d !== null && d <= 3) return "text-red-600 dark:text-red-400";
   if (d !== null && d <= 7) return "text-amber-700 dark:text-amber-400";
-  return "text-zinc-500";
+  return "text-muted";
 }
 
 export default async function ContestsPage({
@@ -90,129 +88,94 @@ export default async function ContestsPage({
   const filtered = Boolean(q || interest || target || source);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-16">
-      <header className="z-10 -mx-4 sm:sticky sm:top-0 border-b border-zinc-200 bg-background/95 px-4 pt-4 pb-3 backdrop-blur dark:border-zinc-800">
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-lg font-bold">
-            공모전 <span className="text-xs font-normal text-zinc-500">접수 중 {all.length.toLocaleString()}건</span>
-          </h1>
-          <Link href="/" className="text-sm font-semibold text-blue-600 dark:text-blue-400">
-            ← idea-miner
-          </Link>
-        </div>
-        <form action="/contests" className="mt-3 flex gap-2">
-          {interest && <input type="hidden" name="interest" value={interest} />}
-          {target && <input type="hidden" name="target" value={target} />}
-          {source && <input type="hidden" name="source" value={source} />}
-          {sort && <input type="hidden" name="sort" value={sort} />}
-          <input
-            key={q}
-            name="q"
-            defaultValue={q}
-            aria-label="제목·주최 검색"
-            placeholder="제목·주최 검색"
-            className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
-          />
-          <button className="shrink-0 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
-            검색
-          </button>
-        </form>
-        <nav aria-label="분야" className="mt-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
-          <Link href={href(base, { interest: "" })} aria-current={!interest || undefined} className={`${CHIP} ${!interest ? CHIP_ON : CHIP_OFF}`}>
+    <Page>
+      <PageTitle title="공모전" count={filtered ? `${found.length.toLocaleString()}건 (접수 중 ${all.length.toLocaleString()}건)` : `접수 중 ${all.length.toLocaleString()}건`}>
+        {target && target !== "open" ? "자격 제한이 없는 공모전도 함께 나옵니다." : undefined}
+      </PageTitle>
+      <div className="mt-4 space-y-3">
+        <SearchForm action="/contests" q={q} placeholder="제목·주최 검색" hidden={{ interest, target, source, sort }} />
+        <ChipRow label="분야">
+          <Chip href={href(base, { interest: "" })} on={!interest}>
             전체 분야
-          </Link>
+          </Chip>
           {(Object.keys(INTEREST_LABEL) as Interest[]).map((k) => (
-            <Link
-              key={k}
-              href={href(base, { interest: k })}
-              aria-current={interest === k || undefined}
-              className={`${CHIP} ${interest === k ? CHIP_ON : CHIP_OFF}`}
-            >
-              {INTEREST_LABEL[k]} <span className="opacity-60">{forInterest.filter((c) => c.interests.includes(k)).length}</span>
-            </Link>
+            <Chip key={k} href={href(base, { interest: k })} on={interest === k} count={forInterest.filter((c) => c.interests.includes(k)).length}>
+              {INTEREST_LABEL[k]}
+            </Chip>
           ))}
-        </nav>
-        <nav aria-label="자격요건" className="mt-2 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
-          <Link href={href(base, { target: "" })} aria-current={!target || undefined} className={`${CHIP} ${!target ? CHIP_ON : CHIP_OFF}`}>
-            전체 자격
-          </Link>
-          {(Object.keys(ELIGIBLE_LABEL) as Eligible[]).map((k) => (
-            <Link
-              key={k}
-              href={href(base, { target: k })}
-              aria-current={target === k || undefined}
-              className={`${CHIP} ${target === k ? CHIP_ON : CHIP_OFF}`}
-            >
-              {ELIGIBLE_LABEL[k]} <span className="opacity-60">{forTarget.filter((c) => isEligible(c.target, k)).length}</span>
-            </Link>
-          ))}
-        </nav>
-        <nav aria-label="사이트" className="mt-2 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
-          <Link href={href(base, { source: "" })} aria-current={!source || undefined} className={`${CHIP} ${!source ? CHIP_ON : CHIP_OFF}`}>
-            전체 사이트
-          </Link>
-          {(Object.keys(SOURCE_LABEL) as Source[])
-            .filter((k) => source === k || all.some((c) => inSource(c, k)))
-            .map((k) => (
-              <Link
-                key={k}
-                href={href(base, { source: k })}
-                aria-current={source === k || undefined}
-                className={`${CHIP} ${source === k ? CHIP_ON : CHIP_OFF}`}
-              >
-                {SOURCE_LABEL[k]} <span className="opacity-60">{forSource.filter((c) => inSource(c, k)).length}</span>
-              </Link>
-            ))}
-        </nav>
-      </header>
-
-      <div className="mt-3 flex items-baseline justify-between text-sm text-zinc-500">
-        <span>
-          {filtered ? `검색 결과 ${found.length.toLocaleString()}건` : ""}
-          {target && target !== "open" ? " (제한 없음 포함)" : ""}
-        </span>
-        <span className="flex gap-3">
-          <Link href={href(base, { sort: "" })} aria-current={!sort || undefined} className={!sort ? "font-semibold text-foreground" : ""}>
-            마감 임박순
-          </Link>
-          <Link href={href(base, { sort: "new" })} aria-current={sort === "new" || undefined} className={sort ? "font-semibold text-foreground" : ""}>
-            최근 등록순
-          </Link>
-        </span>
+        </ChipRow>
+        <div className="flex gap-2">
+          <FilterSelect
+            label="자격요건"
+            value={target}
+            options={[
+              { value: "", label: "모든 자격", href: href(base, { target: "" }) },
+              ...(Object.keys(ELIGIBLE_LABEL) as Eligible[]).map((k) => ({
+                value: k,
+                label: `${ELIGIBLE_LABEL[k]} (${forTarget.filter((c) => isEligible(c.target, k)).length})`,
+                href: href(base, { target: k }),
+              })),
+            ]}
+          />
+          <FilterSelect
+            label="사이트"
+            value={source}
+            options={[
+              { value: "", label: "모든 사이트", href: href(base, { source: "" }) },
+              ...(Object.keys(SOURCE_LABEL) as Source[])
+                .filter((k) => source === k || all.some((c) => inSource(c, k)))
+                .map((k) => ({
+                  value: k,
+                  label: `${SOURCE_LABEL[k]} (${forSource.filter((c) => inSource(c, k)).length})`,
+                  href: href(base, { source: k }),
+                })),
+            ]}
+          />
+          <FilterSelect
+            label="정렬"
+            value={sort}
+            options={[
+              { value: "", label: "마감 임박순", href: href(base, { sort: "" }) },
+              { value: "new", label: "최근 등록순", href: href(base, { sort: "new" }) },
+            ]}
+          />
+        </div>
       </div>
 
-      <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul className={`mt-2 ${LIST}`}>
         {rows.map((c) => (
           <li key={c.id}>
-            <a href={safeUrl(c.url)} target="_blank" rel="noopener noreferrer" className="flex gap-3 py-3">
-              <span className={`w-16 shrink-0 pt-0.5 text-sm font-semibold tabular-nums ${dDayColor(c.d_day)}`}>{dDayLabel(c.d_day)}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium leading-snug break-words">{c.title}</span>
-                <span className="mt-1 block text-xs text-zinc-500">
-                  {[c.host, c.end_date && `${c.end_date.replaceAll("-", ".")} 마감`, SOURCE_LABEL[c.source as Source] ?? c.source]
-                    .filter(Boolean)
-                    .join(" · ")}
+            <a href={safeUrl(c.url)} target="_blank" rel="noopener noreferrer" className={ROW}>
+              <span className="flex gap-3">
+                <span className={`w-16 shrink-0 pt-0.5 text-sm font-semibold tabular-nums ${dDayColor(c.d_day)}`}>{dDayLabel(c.d_day)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium leading-snug break-words">{c.title}</span>
+                  <span className="mt-1 block text-xs text-muted">
+                    {[c.host, c.end_date && `${c.end_date.replaceAll("-", ".")} 마감`, SOURCE_LABEL[c.source as Source] ?? c.source]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  {(c.prize_first || c.prize_total) && (
+                    <span className="mt-1 block text-sm">
+                      {c.prize_first && <span className="font-semibold">1등 {c.prize_first}</span>}
+                      {c.prize_first && c.prize_total && <span className="text-muted"> · </span>}
+                      {c.prize_total && <span className="text-soft">총상금 {c.prize_total}</span>}
+                    </span>
+                  )}
+                  {c.target && <span className="mt-1 block text-xs text-soft">자격 {c.target}</span>}
+                  {c.interests.length > 0 && (
+                    <span className="mt-1 block text-xs text-accent">
+                      {c.interests.map((i) => INTEREST_LABEL[i as Interest] ?? i).join(" · ")}
+                    </span>
+                  )}
                 </span>
-                {(c.prize_first || c.prize_total) && (
-                  <span className="mt-1 block text-sm">
-                    {c.prize_first && <span className="font-semibold">1등 {c.prize_first}</span>}
-                    {c.prize_first && c.prize_total && <span className="text-zinc-400"> · </span>}
-                    {c.prize_total && <span className="text-zinc-600 dark:text-zinc-400">총상금 {c.prize_total}</span>}
-                  </span>
-                )}
-                {c.target && <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-400">자격 {c.target}</span>}
-                {c.interests.length > 0 && (
-                  <span className="mt-1 block text-xs text-blue-600/80 dark:text-blue-400/80">
-                    {c.interests.map((i) => INTEREST_LABEL[i as Interest] ?? i).join(" · ")}
-                  </span>
-                )}
               </span>
             </a>
             {c.others.length > 0 && (
-              <p className="-mt-2 pb-3 pl-19 text-xs text-zinc-500">
+              <p className="-mt-2 pb-3 pl-19 text-xs text-muted">
                 같은 공모전{" "}
                 {c.others.map((o) => (
-                  <a key={o.id} href={safeUrl(o.url)} title={o.title} target="_blank" rel="noopener noreferrer" className="mr-2 inline-block py-1 underline">
+                  <a key={o.id} href={safeUrl(o.url)} title={o.title} target="_blank" rel="noopener noreferrer" className="mr-2 inline-block py-1.5 underline">
                     {SOURCE_LABEL[o.source as Source] ?? o.source} ↗
                   </a>
                 ))}
@@ -220,43 +183,18 @@ export default async function ContestsPage({
             )}
           </li>
         ))}
-        {rows.length === 0 && (
-          <li className="py-10 text-center text-sm text-zinc-500">
-            {filtered ? "조건에 맞는 공모전이 없습니다." : "접수 중인 공모전이 없습니다."}
-            {filtered && (
-              <Link href={href({ sort }, {})} className="mt-2 block font-semibold text-blue-600 dark:text-blue-400">
-                조건 지우기
-              </Link>
-            )}
-          </li>
-        )}
       </ul>
-
-      {lastPage > 1 && (
-        <nav aria-label="페이지" className="mt-6 flex items-center justify-between text-sm">
-          {current > 1 ? (
-            <Link href={href(base, { page: String(current - 1) })} className="rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
-              ← 이전
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-zinc-500">
-            {current} / {lastPage}
-          </span>
-          {current < lastPage ? (
-            <Link href={href(base, { page: String(current + 1) })} className="rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
-              다음 →
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
+      {rows.length === 0 && (
+        <Empty action={filtered ? { href: href({ sort }, {}), label: "조건 지우기" } : undefined}>
+          {filtered ? "조건에 맞는 공모전이 없습니다." : "접수 중인 공모전이 없습니다."}
+        </Empty>
       )}
+
+      <Pager page={current} lastPage={lastPage} href={(n) => href(base, { page: String(n) })} />
 
       {last.data?.started_at && (
-        <p className="mt-8 text-center text-xs text-zinc-400">마지막 자동 수집 {formatDateTime(last.data.started_at)}</p>
+        <p className="mt-8 text-center text-xs text-muted">마지막 자동 수집 {formatDateTime(last.data.started_at)}</p>
       )}
-    </main>
+    </Page>
   );
 }
