@@ -6,10 +6,12 @@ import {
   SOURCE_LABEL,
   dDayLabel,
   isEligible,
+  mergeContests,
   safeUrl,
   type ContestRow,
   type Eligible,
   type Interest,
+  type MergedContest,
   type Source,
 } from "@/lib/contests";
 import { db } from "@/lib/db";
@@ -67,12 +69,13 @@ export default async function ContestsPage({
   ]);
   if (open.error) throw open.error;
 
-  const all = (open.data ?? []) as ContestRow[];
+  const all = mergeContests((open.data ?? []) as ContestRow[]);
+  const inSource = (c: MergedContest, s: Source) => c.source === s || c.others.some((o) => o.source === s);
   const needle = q.toLowerCase();
-  const matchQ = (c: ContestRow) => !needle || `${c.title} ${c.host ?? ""}`.toLowerCase().includes(needle);
-  const matchInterest = (c: ContestRow) => !interest || c.interests.includes(interest);
-  const matchTarget = (c: ContestRow) => !target || isEligible(c.target, target);
-  const matchSource = (c: ContestRow) => !source || c.source === source;
+  const matchQ = (c: MergedContest) => !needle || [c.title, c.host ?? "", ...c.others.map((o) => o.title)].join(" ").toLowerCase().includes(needle);
+  const matchInterest = (c: MergedContest) => !interest || c.interests.includes(interest);
+  const matchTarget = (c: MergedContest) => !target || isEligible(c.target, target);
+  const matchSource = (c: MergedContest) => !source || inSource(c, source);
 
   const forInterest = all.filter((c) => matchQ(c) && matchSource(c) && matchTarget(c));
   const forTarget = all.filter((c) => matchQ(c) && matchSource(c) && matchInterest(c));
@@ -149,7 +152,7 @@ export default async function ContestsPage({
             전체 사이트
           </Link>
           {(Object.keys(SOURCE_LABEL) as Source[])
-            .filter((k) => source === k || all.some((c) => c.source === k))
+            .filter((k) => source === k || all.some((c) => inSource(c, k)))
             .map((k) => (
               <Link
                 key={k}
@@ -157,7 +160,7 @@ export default async function ContestsPage({
                 aria-current={source === k || undefined}
                 className={`${CHIP} ${source === k ? CHIP_ON : CHIP_OFF}`}
               >
-                {SOURCE_LABEL[k]} <span className="opacity-60">{forSource.filter((c) => c.source === k).length}</span>
+                {SOURCE_LABEL[k]} <span className="opacity-60">{forSource.filter((c) => inSource(c, k)).length}</span>
               </Link>
             ))}
         </nav>
@@ -205,6 +208,16 @@ export default async function ContestsPage({
                 )}
               </span>
             </a>
+            {c.others.length > 0 && (
+              <p className="-mt-2 pb-3 pl-19 text-xs text-zinc-500">
+                같은 공모전{" "}
+                {c.others.map((o) => (
+                  <a key={o.id} href={safeUrl(o.url)} title={o.title} target="_blank" rel="noopener noreferrer" className="mr-2 inline-block py-1 underline">
+                    {SOURCE_LABEL[o.source as Source] ?? o.source} ↗
+                  </a>
+                ))}
+              </p>
+            )}
           </li>
         ))}
         {rows.length === 0 && (
