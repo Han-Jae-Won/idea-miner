@@ -79,7 +79,7 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
           </section>
           <PromptBuilder key={`${source.kind}|${source.subject}`} source={source} />
           <details open={!fromRow} className="mt-8 border-t border-line pt-3">
-            <summary className="cursor-pointer py-1 text-sm font-semibold">다른 아이디어나 분야로 만들기</summary>
+            <summary className="cursor-pointer py-1 text-sm font-semibold">다른 주제나 분야로 만들기</summary>
             {picker}
           </details>
         </>

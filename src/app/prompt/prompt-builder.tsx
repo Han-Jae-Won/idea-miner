@@ -1,19 +1,22 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FIELD, PRIMARY } from "@/components/ui";
-import { ASKS, buildPrompt, MODES, type Ask, type PromptSource } from "@/lib/benchmark-prompt";
+import { FIELD, NOTE, PRIMARY } from "@/components/ui";
+import { ASKS, buildDesignPrompt, buildPrompt, firstDraft, MODES, type Ask, type PromptSource } from "@/lib/benchmark-prompt";
 import { usePromptMode } from "./prompt-mode";
+
+const LABEL = "flex flex-col gap-1 text-sm font-semibold";
 
 export function PromptBuilder({ source }: { source: PromptSource }) {
   const mode = usePromptMode();
   const all: readonly Ask[] = MODES[mode].asks;
   const [off, setOff] = useState<Ask[]>([]); // 끈 항목만 기억해서 종류를 오가도 고른 것이 남는다
   const asks = all.filter((a) => !off.includes(a));
+  const [draft, setDraft] = useState(() => firstDraft(source));
   const [condition, setCondition] = useState("");
   const [result, setResult] = useState<{ prompt: string; ok: boolean } | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const prompt = buildPrompt(source, asks, condition, mode);
+  const prompt = mode === "design" ? buildDesignPrompt(source, asks, draft, condition) : buildPrompt(source, asks, condition);
   // 복사한 뒤 내용이 바뀌면 "복사했습니다"를 지운다
   const status = result?.prompt !== prompt ? "" : result.ok ? "copied" : "failed";
 
@@ -29,6 +32,43 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
 
   return (
     <div className="mt-4 flex flex-col gap-4">
+      {mode === "design" && (
+        <>
+          <p className={NOTE}>아는 만큼만 적으세요. 빈 칸은 AI가 채우도록 요청합니다.</p>
+          <label className={LABEL}>
+            주제
+            <input
+              value={draft.topic}
+              onChange={(e) => setDraft({ ...draft, topic: e.target.value })}
+              maxLength={200}
+              placeholder="예: 교대근무표를 가족과 공유하는 달력 위젯"
+              className={`${FIELD} font-normal`}
+            />
+          </label>
+          <label className={LABEL}>
+            아이디어
+            <textarea
+              value={draft.idea}
+              onChange={(e) => setDraft({ ...draft, idea: e.target.value })}
+              maxLength={2000}
+              rows={3}
+              placeholder="예: 근무표 사진을 올리면 달력으로 바꿔 주고, 가족 휴대폰 위젯에 오늘 근무가 보인다"
+              className={`${FIELD} font-normal`}
+            />
+          </label>
+          <label className={LABEL}>
+            상세 요구사항
+            <textarea
+              value={draft.requirements}
+              onChange={(e) => setDraft({ ...draft, requirements: e.target.value })}
+              maxLength={4000}
+              rows={4}
+              placeholder={"한 줄에 하나씩\n예: 근무가 바뀌면 가족에게 알림이 간다\n로그인 없이 링크로 볼 수 있다"}
+              className={`${FIELD} font-normal`}
+            />
+          </label>
+        </>
+      )}
       <fieldset>
         <legend className="text-sm font-semibold">AI에 요청할 것</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
@@ -46,7 +86,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
           ))}
         </div>
       </fieldset>
-      <label className="flex flex-col gap-1 text-sm font-semibold">
+      <label className={LABEL}>
         내 조건 (비워 두어도 됩니다)
         <input
           value={condition}
