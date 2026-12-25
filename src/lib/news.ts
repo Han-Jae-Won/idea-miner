@@ -21,13 +21,20 @@ const CLUE_RULES: Record<ClueKind, RegExp> = {
   // 누가 무엇 때문에 힘든지
   pain: /불편|번거로|사각지대|어려움(?:을|이)|어려[웠워운]|부담(?:을|이|도)\s?(?:덜|줄|낮|완화|경감|커|크|컸|느|호소)|부족(?:해|하|으로|했|한)|피해(?:가|를|도)\s?(?:입|급증|늘|증가|막|줄|예방|호소)|(?:사고|사기|범죄|고립|질환)(?:가|이|를|도)?\s?(?:급증|늘어|증가|잇따)|일일이|직접\s?(?:방문|찾아가)|복잡(?:한|하|해)|헷갈|몰라서/,
   // 새 의무나 절차가 생기면 그것을 돕는 도구가 필요해진다
-  rule: /의무화|의무적으로|의무가|(?:법|시행령|시행규칙|제도|기준|규정|지침|고시)[^.]{0,20}(?:개정|신설|시행|도입|바뀌|달라|폐지|강화|완화)|(?:부터|내년|올해)[^.]{0,40}(?:시행|도입|적용|폐지|의무|달라지|바뀌)/,
+  rule: /의무화|의무적으로|의무가|(?:법|시행령|시행규칙|(?<!구)제도|기준|규정|지침|고시)[^.]{0,20}(?:개정|신설|시행|도입|바뀌|달라|폐지|강화|완화)|(?:부터|내년|올해)[^.]{0,40}(?:시행|도입|적용|폐지|신설|의무|달라지|바뀌|구분하)/,
   money: /(?:지원금|보조금|바우처|장려금|지원\s?사업|공모|융자|사업화|창업\s?자금|상금)[^.]{0,60}(?:신청|접수|모집|지급|지원|선정)|(?:참여|지원)\s?(?:기업|팀|창업자|소상공인|청년)[^.]{0,20}(?:모집|선발)/,
   data: /공공\s?데이터|오픈\s?api|open\s?api|(?:데이터|정보|api|자료)(?:를|을|도)?\s?(?:민간에\s?|국민에게\s?)?(?:전면\s?|추가\s?)?(?:개방|공개)/i,
 };
 
 /** 사진 설명, 문의처, 글쓴이 표시, 저작권 안내처럼 기사 내용이 아닌 줄 */
 const NOT_CONTENT = /문의\s?[:：(]|☎|\(\d{2,3}-\d{3,4}|\d{2,3}-\d{3,4}-\d{4}|사진\s?[=:]|\(사진|ⓒ|저작권|무단|출처\s?[:：=]|정책브리핑\s?(?:정책기자|www)|자료를\s?이용|제공\s?자료|^\s*[<[(].*[>\])]\s*$/;
+
+/** 나라 살림·경제 전망 이야기는 개인이 서비스로 풀 문제가 아니다 */
+const MACRO = /국정|성장률|양극화|재정\s?(?:적자|건전|부담|여력)|통상|관세|외교|안보|구조적\s?모순|국제\s?정세|금융\s?시장/;
+/** 이미 지나간 제도 이야기 */
+const PAST = /한\s?바\s?있다|지난\s?20\d\d년/;
+
+const NOT_CLUE: Partial<Record<ClueKind, RegExp>> = { pain: MACRO, rule: PAST };
 
 const MIN_LENGTH = 20;
 const MAX_LENGTH = 180;
@@ -51,6 +58,7 @@ function sentences(text: string): string[] {
   return text
     .split(/\n+|(?<=[다요][.!?])\s+/)
     .map((s) => s.replace(/^[\s\-–—•·*■□▶▷●○◆◇◎△▲▴※ㅇ]+/u, "").trim())
+    .filter((s) => /[다요][.!?]?["”'’]?$/.test(s)) // 소제목 말고 끝맺은 문장만
     .filter((s) => s.length >= MIN_LENGTH && s.length <= MAX_LENGTH && !NOT_CONTENT.test(s));
 }
 
@@ -59,7 +67,7 @@ export function extractClues(text: string): Clue[] {
   const all = sentences(text);
   const out: Clue[] = [];
   for (const kind of Object.keys(CLUE_RULES) as ClueKind[]) {
-    const found = all.find((s) => CLUE_RULES[kind].test(s) && !out.some((c) => c.text === s));
+    const found = all.find((s) => CLUE_RULES[kind].test(s) && !NOT_CLUE[kind]?.test(s) && !out.some((c) => c.text === s));
     if (found) out.push({ kind, text: found });
   }
   return out;

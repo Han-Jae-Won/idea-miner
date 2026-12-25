@@ -52,6 +52,12 @@ test("실마리: 종류마다 한 문장, 기사 내용이 아닌 줄은 뺀다"
   );
   assert.deepEqual(clues.map((c) => c.kind), ["pain", "rule", "money", "data"]);
   assert.match(clues[0].text, /^그동안 장애인은 .*겪었다\.$/);
+  for (const s of [
+    "정부의 투자 확대로 성장률이 높아지면 이러한 부담을 완화할 수 있다고 평가했다.",
+    "교육부는 의견을 모아 관련 법령 개정을 추진한 바 있다. 규칙 개정도 추진한 바 있다.",
+    "신규 모집 예산 별도 공개, 503개 지원사업 신청 정보 제공",
+  ])
+    assert.deepEqual(extractClues(s), [], s);
   assert.deepEqual(extractClues("대통령은 오늘 현장을 찾아 관계자들을 격려하고 감사의 뜻을 전했다."), []);
 });
 
