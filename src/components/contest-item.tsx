@@ -36,9 +36,10 @@ export function ContestItem({ contest: c, saved }: { contest: MergedContest; sav
           </span>
         </span>
       </a>
-      <div className="pl-19">
+      {/* 휴대폰에서는 버튼 세 개가 한 줄에 들어가게 왼쪽 끝에서 시작한다 */}
+      <div className="sm:pl-19">
         {c.others.length > 0 && (
-          <p className="-mt-2 pb-2 text-xs text-muted">
+          <p className="-mt-2 pb-2 pl-19 text-xs text-muted sm:pl-0">
             같은 공모전{" "}
             {c.others.map((o) => (
               <a key={o.id} href={safeUrl(o.url)} title={o.title} target="_blank" rel="noopener noreferrer" className="mr-2 inline-block py-1.5 underline">
@@ -53,6 +54,7 @@ export function ContestItem({ contest: c, saved }: { contest: MergedContest; sav
           saved={saved}
           save={saveContest}
           unsave={unsaveContest}
+          copyUrl={safeUrl(c.url)}
           // 프롬프트는 서비스를 기획하는 글이라 영상·네이밍 공모전에는 맞지 않는다
           promptHref={c.interests.includes("dev_ai_startup") ? `/prompt?contest=${c.id}` : undefined}
         />

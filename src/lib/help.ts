@@ -49,6 +49,7 @@ const tips = {
   // 버튼
   save: { title: "저장", text: "저장함에 넣어요. 한 번 더 누르면 빠져요.", to: "saved" },
   saveArticle: { title: "저장", text: "저장함에 넣어요. 취소는 화면 맨 아래에서 해요.", to: "saved" },
+  copyLink: { title: "링크 복사", text: "공모전 원문 주소를 복사해요. 메신저나 메모에 붙여 넣으세요.", to: "contests" },
   toPrompt: { title: "AI에게 시킬 말", text: "이 내용으로 AI에 붙여 넣을 질문을 써 줘요.", to: "prompt" },
   keep: { title: "노트에 담기", text: "이 주제를 아이디어에 적어 둬요.", to: "ideas" },
   redraw: { title: "다시 뽑기", text: "새 주제를 보여 줘요. ← 이전을 누르면 돌아와요.", to: "topics" },
