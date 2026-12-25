@@ -27,6 +27,20 @@ export async function addIdea(formData: FormData) {
   redirect(`/ideas/${data.id}`);
 }
 
+/** 주제 뽑기에서 담기. 화면을 옮기지 않아 여러 개를 이어서 담을 수 있다. 이미 담은 글이면 그대로 둔다 */
+export async function keepTopic(formData: FormData) {
+  await requireLogin();
+  const body = ideaBody(formData);
+  const found = await db().from("ideas").select("id").eq("body", body).limit(1);
+  if (found.error) throw found.error;
+  if (found.data.length === 0) {
+    const { error } = await db().from("ideas").insert({ body });
+    if (error) throw error;
+  }
+  revalidatePath("/ideas");
+  revalidatePath("/topics");
+}
+
 export async function updateIdea(formData: FormData) {
   await requireLogin();
   const id = ideaId(formData);

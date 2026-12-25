@@ -17,6 +17,7 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/trends` | 아이디어 발굴 차트(관심도 × 최근 글 수), 월별 추이, 분야별 비중 변화, 분야×플랫폼 빈 칸 |
 | `src/app/insights` | 통찰: 글·불편·외주 공고·공모전·내 노트를 분야로 묶어 노려볼 분야, 만드는 쪽과 맡기는 쪽의 차이, 여러 기관이 되풀이해 맡기는 시스템, 가까운 마감을 보여 줌 (계산은 `src/lib/insights.ts`) |
 | `src/app/pains` | 불편 모음: 글쓴이가 "이게 불편해서 만들었다"고 적은 문장만 모아 보기 (고르는 규칙은 `src/lib/pains.ts`) |
+| `src/app/topics` | 주제 뽑기: 누를 때마다 한 줄 주제 5개를 보여 줌. 준비해 둔 문장 재료(`src/lib/topic-parts.ts`)를 이어 붙이되 모인 글이 이미 하는 조합은 뒤로 미루고, 하나는 외주 공고에서 되풀이되는 시스템으로 채움 (계산은 `src/lib/topics.ts`, AI를 부르지 않음) |
 | `src/app/ideas` | 내 아이디어 노트. 적은 낱말이 겹치는 사이드프로젝트 글을 찾아 줌 (`similar_articles` 함수) |
 | `src/app/prompt` | AI 프롬프트: 기존 서비스 벤치마킹·차별점·아이디어를 묻는 글을 모은 자료와 함께 만들어 줌. 복사해서 쓰는 AI에 붙여 넣는 방식이라 AI를 직접 부르지 않음 (문구는 `src/lib/benchmark-prompt.ts`) |
 | `src/app/saved` | 저장한 글(메모 포함)·외주 공고·공모전 모아보기 (글은 상세 화면에서, 외주·공모전은 목록의 버튼으로 저장) |
