@@ -53,6 +53,7 @@ export function ContestItem({ contest: c, saved }: { contest: MergedContest; sav
           saved={saved}
           save={saveContest}
           unsave={unsaveContest}
+          copyUrl={safeUrl(c.url)}
           // 프롬프트는 서비스를 기획하는 글이라 영상·네이밍 공모전에는 맞지 않는다
           promptHref={c.interests.includes("dev_ai_startup") ? `/prompt?contest=${c.id}` : undefined}
         />

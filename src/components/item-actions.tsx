@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CopyLinkButton } from "./copy-link-button";
 import { tip } from "./help-tip";
 import { LinkPending } from "./nav";
 import { SubmitButton } from "./submit-button";
@@ -9,13 +10,14 @@ const SAVED = `${SMALL} border-amber-300 text-amber-700 dark:border-amber-900 da
 
 type Action = (formData: FormData) => Promise<void>;
 
-/** 목록 한 건 아래에 붙는 버튼 줄. promptHref 가 없으면 저장 버튼만 나온다 */
+/** 목록 한 건 아래에 붙는 버튼 줄. copyUrl(원문 주소)과 promptHref 는 있을 때만 버튼이 나온다 */
 export function ItemActions({
   title,
   ids,
   saved,
   save,
   unsave,
+  copyUrl,
   promptHref,
 }: {
   title: string;
@@ -23,10 +25,11 @@ export function ItemActions({
   saved: boolean;
   save: Action;
   unsave: Action;
+  copyUrl?: string;
   promptHref?: string;
 }) {
   return (
-    <div role="group" aria-label={`${title} 버튼`} className="flex gap-2 pb-3.5">
+    <div role="group" aria-label={`${title} 버튼`} className="flex flex-wrap gap-2 pb-3.5">
       <form action={saved ? unsave : save}>
         {ids.map((id) => (
           <input key={id} type="hidden" name="id" value={id} />
@@ -35,6 +38,7 @@ export function ItemActions({
           {saved ? "★ 저장됨" : "☆ 저장"}
         </SubmitButton>
       </form>
+      {copyUrl && <CopyLinkButton url={copyUrl} className={PLAIN} />}
       {promptHref && (
         <Link href={promptHref} prefetch={false} {...tip("toPrompt")} className={PLAIN}>
           <LinkPending>AI에게 시킬 말</LinkPending>
