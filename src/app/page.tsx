@@ -5,11 +5,14 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 
 /** 홈 = 컨트롤 센터. 오늘 할 일과 빠른 실행만 보여 주고, 목록은 각 축 화면으로 보낸다 */
+// 오늘 날짜 기준이라 요청 때마다 새로 그린다. 빌드 때 미리 그리면 DB 환경변수가 없는 미리보기 배포가 실패한다.
+export const dynamic = "force-dynamic";
 export default async function Home() {
   const now = new Date();
   const kstToday = new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
   const todayStart = new Date(Date.parse(kstToday) - 9 * 3_600_000).toISOString();
 
+  const empty = { data: null, error: null, count: null };
   const [saved, newContests, newBids, ideas, last] = await Promise.all([
     db()
       .from("saved_contests")
@@ -19,7 +22,7 @@ export default async function Home() {
     db().from("bids").select("id", { count: "exact", head: true }).gte("notice_at", todayStart),
     db().from("ideas").select("id,body,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(3),
     db().from("crawl_state").select("value").eq("key", "last_incremental").maybeSingle(),
-  ]);
+  ]).catch(() => [empty, empty, empty, empty, empty] as const);
 
   const urgent = ((saved.data ?? []) as unknown as { contests: Omit<ContestRow, "d_day"> }[])
     .map(({ contests: c }) => ({ ...c, d_day: daysLeft(c.end_date, now) }))
