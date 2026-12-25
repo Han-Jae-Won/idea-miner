@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { TIPS, type TipId } from "@/lib/help";
 import { SCRIPTS, type ScriptId } from "@/lib/pami";
 import { markSeen, setAuto, useGuideState } from "./guide-store";
 import { Pami } from "./pami";
+import { ScriptDetails, ScriptSummary } from "./script-details";
 
 const SMALL = "inline-flex min-h-11 items-center rounded-lg px-3 text-sm";
 
@@ -16,16 +16,14 @@ const SMALL = "inline-flex min-h-11 items-center rounded-lg px-3 text-sm";
 export function Guide({ id, children }: { id: ScriptId; children: React.ReactNode }) {
   const state = useGuideState();
   const [manual, setManual] = useState<boolean | null>(null); // 직접 열거나 닫았으면 그대로 따른다
-  const [step, setStep] = useState(0);
+  const [more, setMore] = useState(false);
   const open = manual ?? (state !== null && !state.off && !state.seen.includes(id));
-  const lines = SCRIPTS[id];
-  const line = lines[step];
-  const last = step === lines.length - 1;
+  const script = SCRIPTS[id];
 
   const close = () => {
     markSeen(id);
     setManual(false);
-    setStep(0);
+    setMore(false);
   };
 
   return (
@@ -51,30 +49,23 @@ export function Guide({ id, children }: { id: ScriptId; children: React.ReactNod
       {open && (
         <section aria-label="파미의 설명" className="pami-in mt-2 mb-3 flex items-end gap-3">
           <Pami size={68} />
-          <div className="relative min-w-0 flex-1 rounded-2xl bg-accent-soft px-4 pt-3 pb-1.5">
+          <div className="relative min-w-0 flex-1 rounded-2xl bg-accent-soft px-4 pt-3 pb-1">
             <span aria-hidden className="absolute bottom-7 -left-1.5 h-3.5 w-3.5 rotate-45 bg-accent-soft" />
-            <p aria-live="polite" className="relative text-base leading-relaxed">
-              {line.text}
-            </p>
-            {line.go && (
-              <Link href={line.go.href} onClick={() => markSeen(id)} className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent">
-                {line.go.label} →
-              </Link>
-            )}
-            <div className="-mx-3 mt-0.5 flex flex-wrap items-center">
-              <button type="button" autoFocus={manual === true} onClick={() => (last ? close() : setStep(step + 1))} className={`${SMALL} font-semibold text-accent`}>
-                {last ? "알겠어요" : "다음"}
+            <div className="relative">
+              <ScriptSummary script={script} />
+              {more && (
+                <div className="mt-3 border-t border-line-strong pt-3">
+                  <ScriptDetails script={script} />
+                </div>
+              )}
+            </div>
+            <div className="-mx-3 mt-1 flex flex-wrap items-center">
+              <button type="button" autoFocus={manual === true} onClick={close} className={`${SMALL} font-semibold text-accent`}>
+                알겠어요
               </button>
-              {!last && (
-                <button type="button" onClick={close} className={`${SMALL} text-muted`}>
-                  그만 듣기
-                </button>
-              )}
-              {lines.length > 1 && (
-                <span className="ml-auto px-3 text-xs text-muted tabular-nums">
-                  {step + 1} / {lines.length}
-                </span>
-              )}
+              <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={`${SMALL} text-muted`}>
+                {more ? "간단히" : "더 자세히"}
+              </button>
             </div>
           </div>
         </section>

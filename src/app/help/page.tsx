@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideSwitch } from "@/components/guide";
+import { ScriptDetails, ScriptSummary } from "@/components/script-details";
 import { Chip, ChipRow, Empty, LINK, NOTE, Page, PageTitle, SearchForm } from "@/components/ui";
+import { SCRIPTS } from "@/lib/pami";
 import { STEPS, searchHelp } from "@/lib/help-guide";
 
 export const metadata: Metadata = { title: "도움말 · idea-miner" };
@@ -65,12 +67,22 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
                     화면 열기 →
                   </Link>
                 </div>
-                <p className="mt-1 text-[15px] leading-relaxed">{g.lead}</p>
-                <ul className={`mt-2 list-disc space-y-1 pl-4 ${NOTE}`}>
+                <div className="mt-3">
+                  <ScriptSummary script={SCRIPTS[g.id]} />
+                </div>
+                {/* 화면이 길어 보이지 않게 접어 둔다. 검색했을 때는 찾은 말이 보이게 펼친다 */}
+                <details key={q} open={Boolean(q)} className="mt-2">
+                  <summary className="cursor-pointer py-2 text-sm text-muted">누가·언제·어디서·왜·어떻게</summary>
+                  <div className="mt-1">
+                    <ScriptDetails script={SCRIPTS[g.id]} />
+                  </div>
+                <p className="mt-3 text-sm font-semibold">알아 두세요</p>
+                <ul className={`mt-1 list-disc space-y-1 pl-4 ${NOTE}`}>
                   {g.points.map((p) => (
                     <li key={p}>{p}</li>
                   ))}
                 </ul>
+                </details>
               </section>
             ))}
           </div>

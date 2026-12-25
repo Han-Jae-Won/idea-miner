@@ -78,7 +78,7 @@ export default async function TopicsPage({ searchParams }: PageProps<"/topics">)
           <Card label="외주 공고에서" line={system.line} note={system.line} keptId={kept.get(system.line)}>
             <p className={`mt-2 ${NOTE}`}>
               기관 {system.system.orgs}곳이 {system.system.name} 시스템을 따로 맡겼습니다.
-              {system.system.budget !== null && ` 예산 중간값은 ${formatWon(system.system.budget)}입니다.`}{" "}
+              {system.system.budget !== null && ` 보통 ${formatWon(system.system.budget)}을 씁니다.`}{" "}
               <Link href={`/bids?status=all&q=${encodeURIComponent(system.system.q)}`} className={`${LINK} whitespace-nowrap`}>
                 공고 찾기
               </Link>

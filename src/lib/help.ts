@@ -27,24 +27,24 @@ const tips = {
 
   // 홈의 구역
   today: { title: "오늘 할 일", text: "오늘 챙길 것이 있을 때만 여기에 나와요.", to: "home" },
-  urgent: { title: "마감 임박 공모", text: "저장한 공모전 중에 일주일 안에 끝나는 것이에요.", to: "home" },
+  urgent: { title: "곧 끝나는 공모전", text: "저장한 공모전 중에 일주일 안에 끝나는 것이에요.", to: "home" },
   fresh: { title: "새 공고", text: "오늘 새로 올라온 공모전과 외주 공고 수예요.", to: "home" },
-  making: { title: "진행 중 제작", text: "가장 최근에 적은 아이디어예요. 이어서 해 보세요.", to: "home" },
-  quick: { title: "빠른 실행", text: "자주 쓰는 화면으로 바로 가요.", to: "home" },
+  making: { title: "만들고 있는 아이디어", text: "가장 최근에 적은 아이디어예요. 이어서 해 보세요.", to: "home" },
+  quick: { title: "바로 가기", text: "자주 쓰는 화면으로 바로 가요.", to: "home" },
 
   // 분야별 신호와 숫자
-  interest: { title: "관심(관심도)", text: "사람들이 얼마나 많이 보는지예요. 50이 보통이고, 높을수록 인기가 많아요.", to: "term-interest" },
-  room: { title: "여유", text: "최근 석 달 동안 올라온 글 수예요. 적을수록 만드는 사람이 적어요.", to: "term-room" },
+  interest: { title: "인기 점수", text: "사람들이 얼마나 많이 보는지예요. 50이 보통이고, 높을수록 인기가 많아요.", to: "term-interest" },
+  room: { title: "빈자리", text: "최근 석 달 동안 올라온 글 수예요. 적을수록 만드는 사람이 적어요.", to: "term-room" },
   pain: { title: "불편", text: "“불편해서 만들었다”는 글이 얼마나 많은지예요. 많을수록 풀어 줄 문제가 있어요.", to: "term-pain" },
   bid: { title: "외주", text: "지금 돈을 내고 맡기려는 공공기관 공고 수예요.", to: "term-bid" },
   contest: { title: "공모전", text: "이 분야로 지금 신청할 수 있는 공모전 수예요.", to: "term-contest" },
   best: { title: "지금 노려볼 분야", text: "아래 표에서 파란 칸이 많은 분야를 3개까지 골랐어요.", to: "insights" },
-  signals: { title: "신호판", text: "파란 칸이 많을수록 좋은 분야예요. 표 위의 낱말을 누르면 뜻이 나와요.", to: "insights" },
+  signals: { title: "점수표", text: "파란 칸이 많을수록 좋은 분야예요. 표 위의 낱말을 누르면 뜻이 나와요.", to: "insights" },
   compare: { title: "만드는 쪽과 맡기는 쪽", text: "주황 막대가 파란 막대보다 길면, 필요한 곳에 비해 만드는 사람이 적어요.", to: "insights" },
-  systems: { title: "되풀이되는 시스템", text: "여러 기관이 똑같은 것을 따로 맡겼어요. 하나 만들어 여러 곳에 팔 수도 있어요.", to: "insights" },
-  chart: { title: "아이디어 발굴 차트", text: "왼쪽 위를 보세요. 인기는 많은데 만든 사람은 적은 분야예요.", to: "trends" },
-  share: { title: "분야별 비중", text: "글 100개 중에 몇 개인지예요. ▲는 요즘 늘어난 분야, ▼는 줄어든 분야예요.", to: "term-share" },
-  gaps: { title: "분야 × 플랫폼", text: "빈 칸은 아직 아무도 만들지 않은 조합이에요. 다만 찾는 사람이 없어서 비었을 수도 있어요.", to: "trends" },
+  systems: { title: "여러 기관이 똑같이 맡기는 일", text: "여러 기관이 똑같은 것을 따로 맡겼어요. 하나 만들어 여러 곳에 팔 수도 있어요.", to: "insights" },
+  chart: { title: "인기는 많고 만든 사람은 적은 곳", text: "왼쪽 위를 보세요. 인기는 많은데 만든 사람은 적은 분야예요.", to: "trends" },
+  share: { title: "늘고 준 분야", text: "글 100개 중에 몇 개인지예요. ▲는 요즘 늘어난 분야, ▼는 줄어든 분야예요.", to: "term-share" },
+  gaps: { title: "아직 아무도 안 만든 것", text: "빈 칸은 아직 아무도 만들지 않은 조합이에요. 다만 찾는 사람이 없어서 비었을 수도 있어요.", to: "trends" },
 
   // 버튼
   save: { title: "저장", text: "저장함에 넣어요. 한 번 더 누르면 빠져요.", to: "saved" },
@@ -56,9 +56,9 @@ const tips = {
   design: { title: "만들 계획 짜기", text: "무엇을 어떤 순서로 만들지 AI에게 물어봐요.", to: "prompt" },
 
   // 외주 일 종류와 뉴스 실마리
-  build: { title: "구축·개발", text: "새로 만드는 일이에요.", to: "bids" },
-  maintain: { title: "운영·유지보수", text: "이미 있는 것을 돌보는 일이에요.", to: "bids" },
-  plan: { title: "기획·컨설팅", text: "만들기 전에 계획을 세우는 일이에요.", to: "bids" },
+  build: { title: "새로 만들기", text: "새로 만드는 일이에요.", to: "bids" },
+  maintain: { title: "관리·고치기", text: "이미 있는 것을 돌보는 일이에요.", to: "bids" },
+  plan: { title: "계획 세우기", text: "만들기 전에 계획을 세우는 일이에요.", to: "bids" },
   cluePain: { title: "풀 문제", text: "누가 무엇 때문에 힘든지 말한 문장이에요.", to: "news" },
   clueRule: { title: "바뀌는 제도", text: "규칙이 새로 생기거나 바뀐다는 문장이에요.", to: "news" },
   clueMoney: { title: "지원·모집", text: "돈을 지원하거나 참여할 사람을 모은다는 문장이에요.", to: "news" },

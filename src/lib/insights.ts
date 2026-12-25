@@ -19,8 +19,8 @@ export const MIN_BIDS = 3;
 export const RISING = 3; // 비중이 이만큼(%p) 넘게 늘면 붐비기 시작한 것으로 본다
 
 export const SIGNAL_LABEL = {
-  interest: "관심",
-  room: "여유",
+  interest: "인기",
+  room: "빈자리",
   pain: "불편",
   bid: "외주",
   contest: "공모전",

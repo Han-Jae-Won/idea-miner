@@ -80,26 +80,26 @@ export default async function TrendsPage() {
 
   return (
     <Page>
-      <PageTitle title="흐름 · 빈틈" guide="trends">요즘 많이 만드는 것과 비어 있는 곳입니다. 자동으로 나눈 분야라 틀린 것도 섞여 있습니다.</PageTitle>
+      <PageTitle title="흐름" guide="trends">요즘 많이 만드는 것과 비어 있는 곳입니다. 자동으로 나눈 분야라 틀린 것도 섞여 있습니다.</PageTitle>
       <div className="mt-4">
         <ChipRow label="이 화면의 차례">
-          <Chip href="#chart">발굴 차트</Chip>
+          <Chip href="#chart">인기 그림</Chip>
           <Chip href="#monthly">월별 글 수</Chip>
-          <Chip href="#share">분야별 비중</Chip>
-          <Chip href="#gaps">분야 × 플랫폼</Chip>
+          <Chip href="#share">늘고 준 분야</Chip>
+          <Chip href="#gaps">안 만든 것</Chip>
         </ChipRow>
       </div>
 
       <section id="chart" className="mt-6">
-        <h2 className="text-lg font-bold">아이디어 발굴 차트 <HelpTip id="chart" /></h2>
+        <h2 className="text-lg font-bold">인기는 많고 만든 사람은 적은 곳 <HelpTip id="chart" /></h2>
         <p className={`mt-1 ${NOTE}`}>
-          왼쪽 위로 갈수록 관심은 높은데 만든 사람이 적은 분야입니다. 점을 누르면 자세히 볼 수 있습니다.
+          왼쪽 위로 갈수록 인기는 많은데 만든 사람이 적은 분야입니다. 점을 누르면 자세히 볼 수 있습니다.
         </p>
         <IdeaChart points={ideaPoints} maxCnt={medianCnt} minInterest={INTERESTED} recentMonths={RECENT} fewPosts={FEW_POSTS} />
 
         <h3 className="mt-6 text-sm font-semibold">노려볼 만한 분야</h3>
         <p className={`mt-1 ${NOTE}`}>
-          관심도 {INTERESTED} 이상, 최근 글 {medianCnt}개 이하(분야들의 중간값), 빠르게 늘고 있지 않은 분야입니다.
+          인기 점수가 {INTERESTED} 이상이고 최근 글이 {medianCnt}개 이하인 분야입니다. 빠르게 늘고 있는 분야는 뺐습니다.
         </p>
         <ul className="mt-2 divide-y divide-line text-sm">
           {underserved.map((t) => (
@@ -107,7 +107,7 @@ export default async function TrendsPage() {
               <Link href={`/articles?topic=${encodeURIComponent(t.topic)}`} className="flex min-h-11 items-center justify-between gap-3 py-2">
                 <span className={`shrink-0 ${LINK}`}>{t.topic}</span>
                 <span className="text-right text-xs text-muted">
-                  관심도 {t.interest} · 최근 {RECENT}개월 {t.recentCnt}개{t.few ? " · 글 적음" : ""}
+                  인기 점수 {t.interest} · 최근 {RECENT}개월 {t.recentCnt}개{t.few ? " · 글 적음" : ""}
                 </span>
               </Link>
             </li>
@@ -120,9 +120,9 @@ export default async function TrendsPage() {
             <thead>
               <tr className="text-right">
                 <th className="py-1 text-left font-normal">분야</th>
-                <th className="font-normal">관심도</th>
+                <th className="font-normal">인기 점수</th>
                 <th className="font-normal">최근 {RECENT}개월</th>
-                <th className="font-normal">비중 변화</th>
+                <th className="font-normal">늘고 준 정도</th>
               </tr>
             </thead>
             <tbody>
@@ -176,7 +176,7 @@ export default async function TrendsPage() {
       </section>
 
       <section id="share" className="mt-10">
-        <h2 className="text-lg font-bold">사이드프로젝트 분야별 비중 <HelpTip id="share" /></h2>
+        <h2 className="text-lg font-bold">늘고 준 분야 <HelpTip id="share" /></h2>
         <p className={`mt-1 ${NOTE}`}>
           사이드프로젝트 글 100개 중 몇 개인지: <span className="font-semibold text-blue-600">최근 {RECENT}개월</span> vs{" "}
           <span className="text-muted">이전 {BASE}개월</span>. 한 글이 여러 분야에 들 수 있습니다.
@@ -208,8 +208,8 @@ export default async function TrendsPage() {
       </section>
 
       <section id="gaps" className="mt-10">
-        <h2 className="text-lg font-bold">빈틈 후보: 분야 × 플랫폼 조합 <HelpTip id="gaps" /></h2>
-        <p className={`mt-1 ${NOTE}`}>숫자 = 사이드프로젝트 글 수. 빈 칸은 아직 아무도 올리지 않은 조합입니다. 칸을 누르면 해당 글 목록.</p>
+        <h2 className="text-lg font-bold">아직 아무도 안 만든 것 <HelpTip id="gaps" /></h2>
+        <p className={`mt-1 ${NOTE}`}>왼쪽은 분야, 위쪽은 쓰는 곳입니다. 숫자는 글 수이고, 빈 칸은 아직 아무도 올리지 않은 것입니다. 칸을 누르면 글을 볼 수 있습니다.</p>
         <div className="-mx-4 mt-3 overflow-x-auto px-4">
           <table className="text-xs">
             <thead>

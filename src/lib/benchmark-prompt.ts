@@ -4,7 +4,7 @@
  */
 export const ASKS = {
   benchmark: "비슷한 서비스 조사",
-  difference: "차별점",
+  difference: "다른 점",
   ideas: "아이디어",
   features: "핵심 기능",
   requirements: "상세 요구사항",

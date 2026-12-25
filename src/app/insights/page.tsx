@@ -130,7 +130,7 @@ export default async function InsightsPage() {
   return (
     <Page>
       <PageTitle title="노려볼 분야" guide="insights">
-        최근 {RECENT_MONTHS}개월 사이드프로젝트 글 {recentTotal.toLocaleString()}개, 불편을 적은 글 {painPosts.length.toLocaleString()}개, 접수 중인 구축·개발 공고{" "}
+        최근 {RECENT_MONTHS}개월에 개인이 만든 것을 소개한 글 {recentTotal.toLocaleString()}개, 불편을 적은 글 {painPosts.length.toLocaleString()}개, 신청받는 외주 공고{" "}
         {openBids.length.toLocaleString()}건, 개발·창업 공모전 {contests.length.toLocaleString()}건을 함께 본 결과입니다.
       </PageTitle>
 
@@ -152,8 +152,8 @@ export default async function InsightsPage() {
         )}
         {crowding && crowding.change >= RISING && (
           <Headline>
-            <b>{crowding.topic}</b> 글의 비중이 가장 빠르게 늘었습니다({points(crowding.change)}).{" "}
-            {crowding.on.interest ? "관심도도 높아 서둘러 볼 만합니다." : "관심도는 높지 않아서 새로 뛰어들기에는 붐빕니다."}
+            <b>{crowding.topic}</b> 글이 가장 빠르게 늘었습니다({moved(crowding.change)}).{" "}
+            {crowding.on.interest ? "인기도 많아 서둘러 볼 만합니다." : "인기는 많지 않아서 새로 뛰어들기에는 붐빕니다."}
           </Headline>
         )}
       </ul>
@@ -161,9 +161,9 @@ export default async function InsightsPage() {
       <div className="mt-6">
         <ChipRow label="이 화면의 차례">
           <Chip href="#best">노려볼 분야</Chip>
-          <Chip href="#signals">신호판</Chip>
+          <Chip href="#signals">점수표</Chip>
           <Chip href="#compare">만드는 쪽·맡기는 쪽</Chip>
-          <Chip href="#systems">되풀이되는 시스템</Chip>
+          <Chip href="#systems">똑같이 맡기는 일</Chip>
           <Chip href="#deadlines">가까운 마감</Chip>
           <Chip href="#mine">내 아이디어</Chip>
         </ChipRow>
@@ -171,18 +171,18 @@ export default async function InsightsPage() {
 
       <section id="best" className="mt-6">
         <h2 className="text-lg font-bold">지금 노려볼 분야 <HelpTip id="best" /></h2>
-        <p className={NOTE}>아래 신호판에서 신호가 가장 많이 켜진 분야입니다.</p>
+        <p className={NOTE}>아래 점수표에서 파란 칸이 가장 많은 분야입니다.</p>
         <ol className="mt-3 space-y-3">
           {best.map((t) => (
             <TopicCard key={t.topic} t={t} />
           ))}
-          {best.length === 0 && <li className="text-sm text-muted">지금은 신호가 두 개 이상 켜진 분야가 없습니다.</li>}
+          {best.length === 0 && <li className="text-sm text-muted">지금은 파란 칸이 두 개 이상인 분야가 없습니다.</li>}
         </ol>
       </section>
 
       <section id="signals" className="mt-10">
-        <h2 className="text-lg font-bold">분야별 신호판 <HelpTip id="signals" /></h2>
-        <p className={NOTE}>색이 칠해진 칸이 켜진 신호입니다. 숫자를 누르면 해당 목록으로 갑니다.</p>
+        <h2 className="text-lg font-bold">분야별 점수표 <HelpTip id="signals" /></h2>
+        <p className={NOTE}>파란 칸이 많을수록 좋은 분야입니다. 숫자를 누르면 그 목록을 볼 수 있습니다.</p>
         <table className="mt-3 w-full table-fixed border-separate border-spacing-x-0.5 border-spacing-y-0.5 text-xs">
           <thead>
             <tr className="text-muted">
@@ -210,16 +210,16 @@ export default async function InsightsPage() {
           </tbody>
         </table>
         <details className="mt-2 text-xs leading-relaxed text-muted">
-          <summary className="cursor-pointer py-1">신호가 켜지는 기준</summary>
+          <summary className="cursor-pointer py-1">파란 칸이 되는 기준</summary>
           <ul className="mt-1 list-disc space-y-1 pl-4">
-            <li>관심: 같은 달 글끼리 비교한 조회수 순위가 {INTERESTED} 이상 (50이 보통). *는 글이 {FEW_POSTS}개 미만이라 우연일 수 있다는 표시입니다.</li>
+            <li>인기: 같은 달 글끼리 비교한 조회수 순위가 {INTERESTED} 이상 (50이 보통). *는 글이 {FEW_POSTS}개 미만이라 우연일 수 있다는 표시입니다.</li>
             <li>
-              여유: 최근 {RECENT_MONTHS}개월 글이 {roomLimit}개 이하 (분야들의 중간값)
+              빈자리: 최근 {RECENT_MONTHS}개월 글이 {roomLimit}개 이하 (분야들의 중간값)
             </li>
             <li>
               불편: 불편을 적은 글이 3개 이상이고, 그 비율이 평균({Math.round(avgPainRate)}%)의 {PAIN_MARGIN}배를 넘음. 최근 {RECENT_MONTHS + BASE_MONTHS}개월 글 기준입니다.
             </li>
-            <li>외주: 접수 중인 나라장터 구축·개발 공고가 {MIN_BIDS}건 이상</li>
+            <li>외주: 접수 중인 나라장터의 새로 만들기 공고가 {MIN_BIDS}건 이상</li>
             <li>공모전: 접수 중인 개발·창업 공모전 중 제목이 이 분야인 것이 1건 이상</li>
           </ul>
         </details>
@@ -273,14 +273,14 @@ export default async function InsightsPage() {
             </details>
           </>
         ) : (
-          <p className="mt-3 text-sm text-muted">접수 중인 구축·개발 공고가 없어 비교할 수 없습니다.</p>
+          <p className="mt-3 text-sm text-muted">신청받는 외주 공고가 없어 비교할 수 없습니다.</p>
         )}
       </section>
 
       <section id="systems" className="mt-10">
-        <h2 className="text-lg font-bold">여러 기관이 되풀이해 맡기는 시스템 <HelpTip id="systems" /></h2>
+        <h2 className="text-lg font-bold">여러 기관이 똑같이 맡기는 일 <HelpTip id="systems" /></h2>
         <p className={NOTE}>
-          기관마다 따로 돈을 들여 만드는 시스템은 하나로 만들어 여러 곳에 팔 수 있는 후보입니다. {oldestBid && `${formatDate(oldestBid)} 이후 `}구축·개발 공고에서 기관 3곳 이상이 맡긴 것만 모았습니다.
+          기관마다 따로 돈을 들여 만들고 있어서, 하나를 잘 만들면 여러 곳에 팔 수도 있습니다. {oldestBid && `${formatDate(oldestBid)} 이후 `}외주 공고에서 기관 3곳 이상이 맡긴 것만 모았습니다.
         </p>
         <ul className={`mt-2 ${LIST}`}>
           {systems.map((s) => (
@@ -292,7 +292,7 @@ export default async function InsightsPage() {
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-muted">
-                {s.budget !== null && `예산 중간값 ${formatWon(s.budget)} · `}
+                {s.budget !== null && `보통 ${formatWon(s.budget)} · `}
                 <Link href={`/articles?q=${encodeURIComponent(s.q)}`} className={LINK}>
                   &lsquo;{s.q}&rsquo;가 나오는 글 {s.made}개
                 </Link>
@@ -304,13 +304,13 @@ export default async function InsightsPage() {
               {s.example && <p className="mt-1 truncate text-xs text-muted">예: {s.example.title}</p>}
             </li>
           ))}
-          {systems.length === 0 && <li className="py-3 text-sm text-muted">아직 되풀이되는 시스템이 보이지 않습니다.</li>}
+          {systems.length === 0 && <li className="py-3 text-sm text-muted">아직 똑같이 맡기는 일이 보이지 않습니다.</li>}
         </ul>
       </section>
 
       <section id="deadlines" className="mt-10">
         <h2 className="text-lg font-bold">가까운 마감</h2>
-        <p className={NOTE}>개발·창업 공모전과 1억 원 이하 구축·개발 공고 중 마감이 가까운 것입니다.</p>
+        <p className={NOTE}>개발·창업 공모전과 1억 원 이하 외주 공고 중 마감이 가까운 것입니다.</p>
         <ul className={`mt-2 ${LIST}`}>
           {soon.map((d) => (
             <li key={d.key}>
@@ -337,7 +337,7 @@ export default async function InsightsPage() {
       </section>
 
       <section id="mine" className="mt-10">
-        <h2 className="text-lg font-bold">내 아이디어와 켜진 신호</h2>
+        <h2 className="text-lg font-bold">내 아이디어의 점수</h2>
         {mine.length > 0 ? (
           <ul className={`mt-2 ${LIST}`}>
             {mine.map((m) => (
@@ -356,13 +356,13 @@ export default async function InsightsPage() {
             <Link href="/ideas" className={LINK}>
               아이디어 노트
             </Link>
-            를 적거나 글을 저장하면, 그 분야에 어떤 신호가 켜져 있는지 여기에 나옵니다.
+            를 적거나 글을 저장하면, 그 분야에 파란 칸이 무엇인지 여기에 나옵니다.
           </p>
         )}
       </section>
 
       <p className="mt-10 text-xs leading-relaxed text-muted">
-        키워드 규칙으로 나눈 분야라 틀린 분류가 섞여 있습니다. 외주 공고는 {oldestBid ? `${formatDate(oldestBid)} 이후 것만 모였고, ` : ""}공공기관의 수요만 보여 줍니다. 운영·유지보수 공고는 계산에서 뺐습니다.
+        컴퓨터가 낱말로 나눈 분야라 틀린 것도 섞여 있습니다. 외주 공고는 {oldestBid ? `${formatDate(oldestBid)} 이후 것만 모였고, ` : ""}공공기관의 수요만 보여 줍니다. 관리하거나 고치는 공고는 계산에서 뺐습니다.
       </p>
     </Page>
   );
@@ -378,11 +378,11 @@ function TopicCard({ t }: { t: TopicInsight }) {
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{t.topic}</h3>
         <span className="shrink-0 text-xs text-muted">
-          신호 {t.score}/{SIGNALS.length}
+          파란 칸 {t.score}/{SIGNALS.length}
         </span>
       </div>
       <p className="mt-1 text-sm leading-relaxed text-soft">
-        {t.interest !== null && `관심도 ${t.interest}${t.few ? "(글이 적어 우연일 수 있음)" : ""}, `}최근 {RECENT_MONTHS}개월 글 {t.posts}개, 비중 {points(t.change)}
+        {t.interest !== null && `인기 점수 ${t.interest}${t.few ? "(글이 적어 우연일 수 있음)" : ""}, `}최근 {RECENT_MONTHS}개월 글 {t.posts}개, {moved(t.change)}
         {t.change >= RISING && " (빠르게 느는 중)"}
       </p>
       <dl className="mt-3 space-y-2.5 text-sm">
@@ -490,11 +490,16 @@ function Key({ color, children }: { color: string; children: React.ReactNode }) 
 
 function signalText(name: string, t: TopicInsight | undefined): string {
   const on = t ? SIGNALS.filter((s) => t.on[s]).map((s) => SIGNAL_LABEL[s]) : [];
-  return `${name}: ${on.length ? on.join("·") : "켜진 신호 없음"}`;
+  return `${name}: ${on.length ? on.join("·") : "파란 칸 없음"}`;
 }
 
 function pct(n: number): string {
   return `${Math.round(n)}%`;
+}
+
+/** 글 100개 가운데 몇 개만큼 늘고 줄었는지. %p 보다 알아듣기 쉬운 말로 */
+function moved(n: number): string {
+  return `100개 중 ${Math.abs(n).toFixed(1)}개 ${n >= 0 ? "늘었음" : "줄었음"}`;
 }
 
 function points(n: number): string {

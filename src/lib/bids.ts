@@ -3,9 +3,9 @@ import type { G2bItem } from "./g2b/client";
 
 /** 어떤 일을 맡기는 공고인가. 아이디어 찾기에는 새로 만드는 일(build)이 가장 쓸모 있다. */
 export const WORK_LABEL = {
-  build: "구축·개발",
-  maintain: "운영·유지보수",
-  plan: "기획·컨설팅",
+  build: "새로 만들기",
+  maintain: "관리·고치기",
+  plan: "계획 세우기",
   other: "기타",
 } as const;
 export type Work = keyof typeof WORK_LABEL;

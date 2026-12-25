@@ -57,7 +57,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
             />
           </label>
           <label className={LABEL}>
-            상세 요구사항
+            꼭 있어야 할 것
             <textarea
               value={draft.requirements}
               onChange={(e) => setDraft({ ...draft, requirements: e.target.value })}
@@ -70,7 +70,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         </>
       )}
       <fieldset>
-        <legend className="text-sm font-semibold">AI에 요청할 것</legend>
+        <legend className="text-sm font-semibold">AI에게 물어볼 것</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
           {all.map((a) => (
             <label key={a} className="flex items-center min-h-11 gap-2">
