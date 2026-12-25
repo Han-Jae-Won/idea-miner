@@ -29,13 +29,13 @@ export type PromptPost = { title: string; date: string; views: number; okkyUrl: 
 export type PromptBid = { title: string; org: string | null; budget: string };
 
 export type PromptSource = {
-  /** idea: 내가 적은 아이디어, topic: 분야, post: OKKY 에 올라온 남의 서비스, bid: 외주 공고, contest: 공모전 */
-  kind: "idea" | "topic" | "post" | "bid" | "contest";
+  /** idea: 내가 적은 아이디어, topic: 분야, post: OKKY 에 올라온 남의 서비스, bid: 외주 공고, contest: 공모전, news: 정책뉴스 */
+  kind: "idea" | "topic" | "post" | "bid" | "contest" | "news";
   /** 아이디어 글, 분야 이름, 또는 글 제목 */
   subject: string;
   /** kind 가 post 일 때 그 글의 내용과 링크 */
   detail?: { excerpt: string; link: string | null; okkyUrl: string };
-  /** kind 가 bid·contest 일 때 기관·예산·마감 같은 정보 한 줄씩 */
+  /** kind 가 bid·contest·news 일 때 기관·예산·마감 같은 정보 한 줄씩 */
   facts?: string[];
   /** 분야의 글 수·관심도 요약 */
   stats?: string;
@@ -50,6 +50,7 @@ const INTRO: Record<PromptSource["kind"], string> = {
   post: "아래 서비스를 참고해, 같은 문제를 더 잘 풀거나 다르게 푸는 서비스를 만들려고 합니다.",
   bid: "아래는 공공기관이 돈을 주고 맡긴 일입니다. 여기서 드러난 수요를 실마리로, 여러 곳에 팔 수 있는 서비스를 찾고 있습니다.",
   contest: "아래 공모전에 낼 서비스나 작품을 찾고 있습니다.",
+  news: "아래 뉴스에 나온 문제나 제도 변화를 실마리로, 새로 만들 서비스를 찾고 있습니다.",
 };
 const DESIGN_INTRO: Record<PromptSource["kind"], string> = {
   idea: "아래 아이디어를 실제로 만들려고 합니다. 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
@@ -57,8 +58,9 @@ const DESIGN_INTRO: Record<PromptSource["kind"], string> = {
   post: "아래 서비스를 참고해, 그대로 베끼지 않고 같은 문제를 더 잘 풀거나 다르게 푸는 서비스를 만들려고 합니다. 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
   bid: "아래는 공공기관이 돈을 주고 맡긴 일입니다. 여기서 드러난 수요를 실마리로, 여러 곳에 팔 수 있는 서비스를 만들려고 합니다. 만들 것을 하나 정하고, 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
   contest: "아래 공모전에 낼 서비스를 만들려고 합니다. 만들 것을 하나 정하고, 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
+  news: "아래 뉴스에 나온 문제나 제도 변화를 실마리로 새 서비스를 만들려고 합니다. 만들 것을 하나 정하고, 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
 };
-const SUBJECT_LABEL: Record<PromptSource["kind"], string> = { idea: "내 아이디어", topic: "분야", post: "참고할 서비스", bid: "외주 공고", contest: "공모전" };
+const SUBJECT_LABEL: Record<PromptSource["kind"], string> = { idea: "내 아이디어", topic: "분야", post: "참고할 서비스", bid: "외주 공고", contest: "공모전", news: "뉴스" };
 
 /** 벤치마킹·아이디어 프롬프트. asks 중 이 종류에 속한 것만, 정해진 순서로 넣는다 */
 export function buildPrompt(src: PromptSource, asks: Ask[], condition = ""): string {
@@ -134,6 +136,7 @@ const BENCHMARK_SCOPE: Record<PromptSource["kind"], string> = {
   post: "같은 문제를 푸는",
   bid: "이 공고와 같은 일을 하는",
   contest: "이 공모전 주제에 맞는",
+  news: "이 뉴스에 나온 문제를 푸는",
 };
 
 const REQUEST: Record<Ask, (src: PromptSource) => string> = {
