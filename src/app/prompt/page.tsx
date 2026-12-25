@@ -4,7 +4,7 @@ import { BackLink, Chip, ChipRow, FIELD, Page, PageTitle, SECONDARY } from "@/co
 import { TOPICS } from "@/lib/classify";
 import type { PromptSource } from "@/lib/benchmark-prompt";
 import { db } from "@/lib/db";
-import { bidSource, contestSource, ideaSource, postSource, topicSource } from "@/lib/prompt-source";
+import { bidSource, contestSource, ideaSource, newsSource, postSource, topicSource } from "@/lib/prompt-source";
 import { PromptBuilder } from "./prompt-builder";
 
 export const metadata: Metadata = { title: "AI 프롬프트 · idea-miner" };
@@ -19,7 +19,7 @@ function rowId(value: string): number {
   return id;
 }
 
-/** 주소에 따라 무엇에 대한 프롬프트인지 정한다: ?idea=노트번호, ?article=글번호, ?bid=공고번호, ?contest=공모전번호, ?topic=분야, ?q=직접 적은 아이디어 */
+/** 주소에 따라 무엇에 대한 프롬프트인지 정한다: ?idea=노트번호, ?article=글번호, ?bid=공고번호, ?contest=공모전번호, ?news=뉴스번호, ?topic=분야, ?q=직접 적은 아이디어 */
 async function findTarget(sp: Record<string, string | string[] | undefined>, q: string, topic: string): Promise<Target | null> {
   if (typeof sp.idea === "string") {
     const id = rowId(sp.idea);
@@ -44,6 +44,11 @@ async function findTarget(sp: Record<string, string | string[] | undefined>, q: 
     if (!source) notFound();
     return { source, back: { href: "/contests", label: "공모전" } };
   }
+  if (typeof sp.news === "string") {
+    const source = await newsSource(sp.news);
+    if (!source) notFound();
+    return { source, back: { href: "/news", label: "뉴스" } };
+  }
   if (topic) return { source: await topicSource(topic) };
   if (q) return { source: await ideaSource(q) };
   return null;
@@ -56,7 +61,7 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
   const target = await findTarget(sp, q, topic);
   const source = target?.source;
   const back = target?.back;
-  const fromRow = [sp.idea, sp.article, sp.bid, sp.contest].some((v) => v !== undefined); // 노트나 글, 공고에서 넘어왔으면 대상을 고르는 칸은 접어 둔다
+  const fromRow = [sp.idea, sp.article, sp.bid, sp.contest, sp.news].some((v) => v !== undefined); // 노트나 글, 공고에서 넘어왔으면 대상을 고르는 칸은 접어 둔다
 
   const picker = (
     <>
