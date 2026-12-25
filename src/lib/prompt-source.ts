@@ -4,6 +4,7 @@ import type { ContestRow } from "./contests";
 import { db, type ArticleRow } from "./db";
 import { formatDate } from "./format";
 import { ideaTerms } from "./ideas";
+import { CLUE_LABEL, type NewsRow } from "./news";
 
 const MAX_POSTS = 8;
 const CANDIDATES = MAX_POSTS * 5; // 같은 사람 글과 테스터 모집 글을 빼고도 남도록 넉넉히
@@ -92,6 +93,32 @@ export async function contestSource(id: number): Promise<PromptSource | null> {
       c.prize_total && `총상금: ${c.prize_total}`,
       `공고: ${c.url}`,
     ].filter((f) => typeof f === "string"),
+    posts: posts.map(toPromptPost),
+    pains: uniquePains(posts),
+    bids: [],
+  };
+}
+
+/** 정책뉴스 제목에 늘 나와서 비슷한 글을 찾는 데 방해되는 말 */
+const NEWS_WORDS = /\d+(년도?|월|일|차|회|명|개|만|억|조|%)?|정부|정책|국민|대통령|장관|추진|지원|확대|강화|개선|시행|도입|본격|전국|내년|올해|부터|위한|대책|방안|계획|발표/g;
+
+/** 없는 뉴스면 null */
+export async function newsSource(id: string): Promise<PromptSource | null> {
+  const { data, error } = await db().from("news").select("title,subtitle,org,url,published_at,body_text,clues").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const n = data as Pick<NewsRow, "title" | "subtitle" | "org" | "url" | "published_at" | "body_text" | "clues">;
+  const posts = await similarPosts(n.title.replace(NEWS_WORDS, " "));
+  return {
+    kind: "news",
+    subject: n.title,
+    facts: [
+      n.subtitle,
+      `출처: ${["정책브리핑", n.org, formatDate(n.published_at)].filter(Boolean).join(", ")}`,
+      `원문: ${n.url}`,
+      ...n.clues.map((c) => `${CLUE_LABEL[c.kind]}: ${c.text}`),
+      n.body_text && `내용: ${excerpt(n.body_text, DETAIL_EXCERPT)}`,
+    ].filter((f): f is string => Boolean(f)),
     posts: posts.map(toPromptPost),
     pains: uniquePains(posts),
     bids: [],

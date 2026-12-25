@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BID_COLUMNS, BidItem, type BidItemRow } from "@/components/bid-item";
 import { ContestItem } from "@/components/contest-item";
+import { NEWS_COLUMNS, NewsItem, type NewsItemRow } from "@/components/news-item";
 import { Chip, ChipRow, Empty, LIST, Page, PageTitle, ROW } from "@/components/ui";
 import { daysLeft, type ContestRow } from "@/lib/contests";
 import { db } from "@/lib/db";
@@ -11,9 +12,9 @@ import { articleHref } from "@/lib/path";
 export const metadata: Metadata = { title: "저장 · idea-miner" };
 
 const LIMIT = 1000;
-const TABS = { articles: "글", bids: "외주", contests: "공모전" } as const;
+const TABS = { articles: "글", bids: "외주", contests: "공모전", news: "뉴스" } as const;
 type Tab = keyof typeof TABS;
-const TABLE = { articles: "saved_articles", bids: "saved_bids", contests: "saved_contests" } as const;
+const TABLE = { articles: "saved_articles", bids: "saved_bids", contests: "saved_contests", news: "saved_news" } as const;
 
 export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
   const { tab: asked } = await searchParams;
@@ -42,7 +43,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
   );
 }
 
-const LISTS: Record<Tab, () => Promise<React.ReactNode>> = { articles: savedArticles, bids: savedBids, contests: savedContests };
+const LISTS: Record<Tab, () => Promise<React.ReactNode>> = { articles: savedArticles, bids: savedBids, contests: savedContests, news: savedNews };
 
 type SavedRow = {
   article_id: number;
@@ -107,6 +108,20 @@ async function savedContests() {
     <ul className={`mt-3 ${LIST}`}>
       {rows.map(({ contests: c }) => (
         <ContestItem key={c.id} contest={{ ...c, d_day: daysLeft(c.end_date, now), others: [] }} saved />
+      ))}
+    </ul>
+  );
+}
+
+async function savedNews() {
+  const { data, error } = await db().from("saved_news").select(`news!inner(${NEWS_COLUMNS})`).order("created_at", { ascending: false }).limit(LIMIT);
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as { news: NewsItemRow }[];
+  if (rows.length === 0) return <Empty action={{ href: "/news", label: "뉴스 보러 가기" }}>뉴스에서 &lsquo;☆ 저장&rsquo;을 누르면 여기에 모입니다.</Empty>;
+  return (
+    <ul className={`mt-3 ${LIST}`}>
+      {rows.map(({ news: n }) => (
+        <NewsItem key={n.id} news={n} saved />
       ))}
     </ul>
   );

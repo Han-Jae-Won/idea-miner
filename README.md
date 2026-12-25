@@ -18,12 +18,14 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/insights` | 통찰: 글·불편·외주 공고·공모전·내 노트를 분야로 묶어 노려볼 분야, 만드는 쪽과 맡기는 쪽의 차이, 여러 기관이 되풀이해 맡기는 시스템, 가까운 마감을 보여 줌 (계산은 `src/lib/insights.ts`) |
 | `src/app/pains` | 불편 모음: 글쓴이가 "이게 불편해서 만들었다"고 적은 문장만 모아 보기 (고르는 규칙은 `src/lib/pains.ts`) |
 | `src/app/topics` | 주제 뽑기: 누를 때마다 한 줄 주제 5개를 보여 줌. 준비해 둔 문장 재료(`src/lib/topic-parts.ts`)를 이어 붙이되 모인 글이 이미 하는 조합은 뒤로 미루고, 하나는 외주 공고에서 되풀이되는 시스템으로 채움 (계산은 `src/lib/topics.ts`, AI를 부르지 않음) |
+| `src/app/news` | 뉴스: 정책브리핑 정책뉴스에서 풀 문제·바뀌는 제도·지원·열린 데이터를 말한 문장을 골라 보여 줌 (고르는 규칙은 `src/lib/news.ts`) |
 | `src/app/ideas` | 내 아이디어 노트. 적은 낱말이 겹치는 사이드프로젝트 글을 찾아 줌 (`similar_articles` 함수) |
 | `src/app/prompt` | AI 프롬프트: 기존 서비스 벤치마킹·차별점·아이디어를 묻는 글, 또는 주제·아이디어·상세 요구사항을 적어 서비스 설계를 맡기는 글(`?mode=design`)을 모은 자료와 함께 만들어 줌. 복사해서 쓰는 AI에 붙여 넣는 방식이라 AI를 직접 부르지 않음 (문구는 `src/lib/benchmark-prompt.ts`) |
 | `src/app/saved` | 저장한 글(메모 포함)·외주 공고·공모전 모아보기 (글은 상세 화면에서, 외주·공모전은 목록의 버튼으로 저장) |
 | `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집). 제목이 비슷하고 마감일이 하루 이내인 글은 한 건으로 묶음 |
 | `src/app/bids` | 외주 공고: 나라장터 용역 공고 중 소프트웨어 일만 모아 보기 (고르는 규칙은 `src/lib/bids.ts`) |
 | `src/app/api/cron/bids` | Vercel Cron이 매일 07:30(KST) 무렵 호출 → 나라장터 공식 API로 새 공고 수집, 남은 시간에 지난 180일 공고 채우기 (하루에 일주일 치 정도) |
+| `src/app/api/cron/news` | Vercel Cron이 매일 08:00(KST) 무렵 호출 → 새 정책뉴스 수집, 처음에는 지난 90일 치도 채움 |
 | `android/` | 안드로이드 앱. 배포된 웹앱을 전체 화면으로 보여 주는 껍데기라, 웹을 고치면 앱을 다시 설치하지 않아도 바뀐 화면이 나옴 |
 | `supabase/migrations/` | 테이블 스키마·집계 함수 |
 
@@ -38,6 +40,11 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 조달청 [나라장터 입찰공고정보서비스](https://www.data.go.kr/data/15129394/openapi.do) 공식 API를 씁니다 (무료, 이용허락범위 제한 없음).
 위 페이지에서 활용신청을 한 뒤 인증키를 `DATA_GO_KR_KEY`에 넣으세요. 담당자 이름·연락처는 저장하지 않습니다.
 위시켓과 크몽은 약관·고지에서 자동 수집을 금지하고 있어 모으지 않습니다 (2026-12-24 확인).
+
+## 뉴스 (정책브리핑)
+
+문화체육관광부 [정책뉴스 API](https://www.data.go.kr/data/15095335/openapi.do)를 씁니다 (무료, 공공누리 제1유형이라 출처만 밝히면 됨).
+나라장터와 같은 `DATA_GO_KR_KEY`를 쓰지만, 위 페이지에서 활용신청을 따로 해야 합니다 (자동 승인).
 
 ## 처음 설정
 

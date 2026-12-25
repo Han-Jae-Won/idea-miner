@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireLogin } from "@/lib/require-login";
 
+function newsId(formData: FormData): string {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id || id.length > 50) throw new Error("잘못된 뉴스 번호입니다");
+  return id;
+}
+
 function bidId(formData: FormData): string {
   const id = String(formData.get("id") ?? "").trim();
   if (!id || id.length > 50) throw new Error("잘못된 공고 번호입니다");
@@ -17,7 +23,7 @@ function contestIds(formData: FormData): number[] {
   return ids;
 }
 
-function refresh(list: "/bids" | "/contests") {
+function refresh(list: "/bids" | "/contests" | "/news") {
   revalidatePath(list);
   revalidatePath("/saved");
 }
@@ -48,4 +54,18 @@ export async function unsaveContest(formData: FormData) {
   const { error } = await db().from("saved_contests").delete().in("contest_id", contestIds(formData));
   if (error) throw error;
   refresh("/contests");
+}
+
+export async function saveNews(formData: FormData) {
+  await requireLogin();
+  const { error } = await db().from("saved_news").upsert({ news_id: newsId(formData) }, { onConflict: "news_id" });
+  if (error) throw error;
+  refresh("/news");
+}
+
+export async function unsaveNews(formData: FormData) {
+  await requireLogin();
+  const { error } = await db().from("saved_news").delete().eq("news_id", newsId(formData));
+  if (error) throw error;
+  refresh("/news");
 }

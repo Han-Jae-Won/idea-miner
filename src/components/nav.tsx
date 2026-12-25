@@ -20,6 +20,7 @@ const GROUPS: Group[] = [
       { href: "/insights", label: "통찰" },
       { href: "/trends", label: "트렌드" },
       { href: "/pains", label: "불편" },
+      { href: "/news", label: "뉴스" },
     ],
   },
   {
