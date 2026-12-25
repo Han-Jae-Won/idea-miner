@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 type Item = { href: string; label: string };
 type Group = { label: string; icon: React.ReactNode; items: Item[] };
 
-/** 화면 8개를 하는 일에 따라 4묶음으로 나눈다. 모바일은 아래 탭(묶음) + 위 작은 탭(묶음 안 화면), 넓은 화면은 위 메뉴 한 줄 */
+/** 화면을 하는 일에 따라 4묶음으로 나눈다. 모바일은 아래 탭(묶음) + 위 작은 탭(묶음 안 화면), 넓은 화면은 위 메뉴 한 줄 */
 const GROUPS: Group[] = [
   {
     label: "글",
@@ -35,6 +35,7 @@ const GROUPS: Group[] = [
     label: "내 작업",
     icon: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
     items: [
+      { href: "/topics", label: "뽑기" },
       { href: "/ideas", label: "노트" },
       { href: "/saved", label: "저장" },
       { href: "/prompt", label: "프롬프트" },
@@ -78,7 +79,7 @@ export function TopNav() {
                     key={item.href}
                     href={item.href}
                     aria-current={on ? "page" : undefined}
-                    className={`rounded-lg px-2.5 py-2 whitespace-nowrap ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
+                    className={`rounded-lg px-2 py-2 whitespace-nowrap md:px-2.5 ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
                   >
                     <LinkPending>{item.label}</LinkPending>
                   </Link>
