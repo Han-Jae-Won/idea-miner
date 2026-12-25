@@ -2,24 +2,28 @@
 
 import { useRef, useState } from "react";
 import { FIELD, PRIMARY } from "@/components/ui";
-import { ASKS, buildPrompt, type Ask, type PromptSource } from "@/lib/benchmark-prompt";
-
-const ALL = Object.keys(ASKS) as Ask[];
+import { ASKS, buildPrompt, MODES, type Ask, type PromptSource } from "@/lib/benchmark-prompt";
+import { usePromptMode } from "./prompt-mode";
 
 export function PromptBuilder({ source }: { source: PromptSource }) {
-  const [asks, setAsks] = useState<Ask[]>(ALL);
+  const mode = usePromptMode();
+  const all: readonly Ask[] = MODES[mode].asks;
+  const [off, setOff] = useState<Ask[]>([]); // 끈 항목만 기억해서 종류를 오가도 고른 것이 남는다
+  const asks = all.filter((a) => !off.includes(a));
   const [condition, setCondition] = useState("");
-  const [status, setStatus] = useState<"" | "copied" | "failed">("");
+  const [result, setResult] = useState<{ prompt: string; ok: boolean } | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const prompt = buildPrompt(source, asks, condition);
+  const prompt = buildPrompt(source, asks, condition, mode);
+  // 복사한 뒤 내용이 바뀌면 "복사했습니다"를 지운다
+  const status = result?.prompt !== prompt ? "" : result.ok ? "copied" : "failed";
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(prompt);
-      setStatus("copied");
+      setResult({ prompt, ok: true });
     } catch {
       box.current?.select(); // 복사가 막힌 브라우저에서는 직접 복사할 수 있게 전체를 골라 둔다
-      setStatus("failed");
+      setResult({ prompt, ok: false });
     }
   };
 
@@ -28,16 +32,13 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
       <fieldset>
         <legend className="text-sm font-semibold">AI에 요청할 것</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
-          {ALL.map((a) => (
+          {all.map((a) => (
             <label key={a} className="flex items-center min-h-11 gap-2">
               <input
                 type="checkbox"
                 checked={asks.includes(a)}
                 disabled={asks.length === 1 && asks[0] === a} // 하나는 남아 있어야 한다
-                onChange={(e) => {
-                  setAsks(e.target.checked ? [...asks, a] : asks.filter((x) => x !== a));
-                  setStatus("");
-                }}
+                onChange={(e) => setOff(e.target.checked ? off.filter((x) => x !== a) : [...off, a])}
                 className="h-5 w-5 accent-accent-strong"
               />
               {ASKS[a]}
@@ -49,12 +50,9 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         내 조건 (비워 두어도 됩니다)
         <input
           value={condition}
-          onChange={(e) => {
-            setCondition(e.target.value);
-            setStatus("");
-          }}
+          onChange={(e) => setCondition(e.target.value)}
           maxLength={300}
-          placeholder="예: 혼자 개발, 웹으로, 한 달 안에 첫 버전"
+          placeholder={mode === "design" ? "예: 혼자 개발, Next.js와 Supabase, 한 달" : "예: 혼자 개발, 웹으로, 한 달 안에 첫 버전"}
           className={`${FIELD} font-normal`}
         />
       </label>

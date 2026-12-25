@@ -6,8 +6,23 @@ export const ASKS = {
   benchmark: "기존 서비스 벤치마킹",
   difference: "차별점",
   ideas: "아이디어",
+  features: "핵심 기능",
+  screens: "화면",
+  data: "데이터 구조",
+  stack: "기술 구성",
+  plan: "개발 순서",
 } as const;
 export type Ask = keyof typeof ASKS;
+
+/** research: 무엇을 만들지 찾기, design: 정한 것을 어떻게 만들지 설계하기 */
+export const MODES = {
+  research: { label: "벤치마킹·아이디어", asks: ["benchmark", "difference", "ideas"] },
+  design: { label: "서비스 설계", asks: ["features", "screens", "data", "stack", "plan"] },
+} as const satisfies Record<string, { label: string; asks: readonly Ask[] }>;
+export type Mode = keyof typeof MODES;
+
+/** 주소의 ?mode= 값. 모르는 값이면 research */
+export const toMode = (value: string | null | undefined): Mode => (value === "design" ? "design" : "research");
 
 export type PromptPost = { title: string; date: string; views: number; okkyUrl: string; link: string | null; excerpt: string };
 export type PromptBid = { title: string; org: string | null; budget: string };
@@ -35,11 +50,22 @@ const INTRO: Record<PromptSource["kind"], string> = {
   bid: "아래는 공공기관이 돈을 주고 맡긴 일입니다. 여기서 드러난 수요를 실마리로, 여러 곳에 팔 수 있는 서비스를 찾고 있습니다.",
   contest: "아래 공모전에 낼 서비스나 작품을 찾고 있습니다.",
 };
+const DESIGN_INTRO: Record<PromptSource["kind"], string> = {
+  idea: "아래 아이디어를 실제로 만들려고 합니다. 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
+  topic: "아래 분야에서 새 서비스를 만들려고 합니다. 만들 것을 하나 정하고, 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
+  post: "아래 서비스를 참고해, 그대로 베끼지 않고 같은 문제를 더 잘 풀거나 다르게 푸는 서비스를 만들려고 합니다. 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
+  bid: "아래는 공공기관이 돈을 주고 맡긴 일입니다. 여기서 드러난 수요를 실마리로, 여러 곳에 팔 수 있는 서비스를 만들려고 합니다. 만들 것을 하나 정하고, 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
+  contest: "아래 공모전에 낼 서비스를 만들려고 합니다. 만들 것을 하나 정하고, 바로 개발을 시작할 수 있는 설계 문서를 써 주세요.",
+};
 const SUBJECT_LABEL: Record<PromptSource["kind"], string> = { idea: "내 아이디어", topic: "분야", post: "참고할 서비스", bid: "외주 공고", contest: "공모전" };
 
-export function buildPrompt(src: PromptSource, asks: Ask[], condition = ""): string {
+/** asks 중 mode 에 속한 것만, 정해진 순서로 넣는다 */
+export function buildPrompt(src: PromptSource, asks: Ask[], condition = "", mode: Mode = "research"): string {
+  const design = mode === "design";
   const out: string[] = [
-    `당신은 서비스 기획과 시장 조사를 돕는 전문가입니다. ${INTRO[src.kind]} 아래 요청에 한국어로 답해 주세요.`,
+    design
+      ? `당신은 작은 서비스를 여러 번 출시해 본 기획자이자 개발자입니다. ${DESIGN_INTRO[src.kind]} 한국어로 답해 주세요.`
+      : `당신은 서비스 기획과 시장 조사를 돕는 전문가입니다. ${INTRO[src.kind]} 아래 요청에 한국어로 답해 주세요.`,
     `## ${SUBJECT_LABEL[src.kind]}\n${subject(src)}`,
   ];
   if (condition.trim()) out.push(`## 내 조건\n${condition.trim()}`);
@@ -52,14 +78,32 @@ export function buildPrompt(src: PromptSource, asks: Ask[], condition = ""): str
     );
   }
 
-  const requests = (Object.keys(ASKS) as Ask[]).filter((a) => asks.includes(a)).map((a) => REQUEST[a](src));
+  const requests = MODES[mode].asks.filter((a) => asks.includes(a)).map((a) => REQUEST[a](src));
+  if (design) requests.unshift(overview(src));
   out.push(`## 요청\n${requests.map((r, i) => `${i + 1}. ${r}`).join("\n\n")}`);
-  out.push(`## 답할 때 지킬 점
+  out.push(design ? DESIGN_RULES : RESEARCH_RULES);
+  return out.join("\n\n");
+}
+
+const RESEARCH_RULES = `## 답할 때 지킬 점
 - 웹 검색을 쓸 수 있으면 지금 운영 중인지, 가격이 얼마인지 확인하고 출처 링크를 붙여 주세요.
 - 확인하지 못한 내용은 "확인 필요"라고 쓰고, 없는 서비스나 숫자를 지어내지 마세요.
 - 사실과 당신의 추측을 구분해 주세요.
-- 좋은 말만 하지 말고, 이미 충분히 해결된 문제라면 그렇다고 말해 주세요.`);
-  return out.join("\n\n");
+- 좋은 말만 하지 말고, 이미 충분히 해결된 문제라면 그렇다고 말해 주세요.`;
+
+const DESIGN_RULES = `## 답할 때 지킬 점
+- 정해지지 않은 것은 되묻느라 멈추지 말고 합리적으로 가정한 뒤, 가정한 내용을 맨 끝에 모아 적어 주세요.
+- 첫 버전은 되도록 작게 잡고, 항목끼리 서로 맞게 써 주세요. 기능에 있는 것은 화면과 데이터에도 있어야 합니다.
+- 외부 서비스의 요금이나 사용 조건은 웹 검색으로 확인하고, 확인하지 못했으면 "확인 필요"라고 써 주세요.
+- 개인정보, 저작권, 약관처럼 만들기 전에 확인할 문제가 있으면 알려 주세요.
+- 코딩 AI에 그대로 넘길 수 있게 마크다운 문서 하나로 정리하고, 코드는 아직 쓰지 마세요.`;
+
+/** 설계는 무엇을 누구에게 만드는지가 정해져야 하므로 고르지 않아도 늘 맨 앞에 넣는다 */
+function overview(src: PromptSource): string {
+  const pick = src.kind !== "idea" && src.kind !== "post";
+  return `**서비스 개요**
+${pick ? "   - 만들 만한 후보 3개를 한 줄씩 적고, 그중 하나를 골라 이유를 설명해 주세요. 아래 항목은 고른 하나로 써 주세요.\n" : ""}   - 누구의 어떤 문제를 푸는지, 지금은 어떻게 해결하고 있는지, 이 서비스는 무엇이 다른지 적어 주세요.
+   - 첫 버전이 잘되고 있는지 판단할 숫자를 한두 개 정해 주세요.`;
 }
 
 const BENCHMARK_SCOPE: Record<PromptSource["kind"], string> = {
@@ -83,6 +127,25 @@ const REQUEST: Record<Ask, (src: PromptSource) => string> = {
    - ${src.kind === "idea" ? "내 아이디어를 발전시키거나 방향을 바꾼" : "새로 만들어 볼 만한"} 서비스 아이디어를 5개 제안해 주세요.
    - 아이디어마다 한 줄 소개, 대상 사용자, 해결하는 불편, 첫 버전에 넣을 기능 3개, 수익 방식, 가장 큰 위험을 적어 주세요.
    - 마지막에 1순위를 하나 고르고, 만들기 전에 일주일 안에 수요를 확인할 방법을 알려 주세요.`,
+  features: () => `**핵심 기능**
+   - 첫 버전에 꼭 필요한 기능을 3~5개로 추리고, 기능마다 사용자가 하는 일과 다 만들었다고 볼 기준을 적어 주세요.
+   - 나중으로 미룰 기능과 만들지 않을 기능을 이유와 함께 적어 주세요.`,
+  screens: () => `**화면**
+   - 필요한 화면을 표로 정리해 주세요: 화면 이름, 목적, 보여 줄 내용, 사용자가 할 수 있는 일.
+   - 처음 들어온 사용자가 핵심 기능을 써 보기까지의 흐름을 순서대로 적어 주세요.
+   - 가장 중요한 화면 하나는 모바일 기준으로 배치를 글로 그려 주고, 내용이 비었을 때와 오류가 났을 때도 적어 주세요.`,
+  data: () => `**데이터 구조**
+   - 저장할 데이터를 표로 정리해 주세요: 테이블, 주요 칸과 자료형, 다른 테이블과의 관계.
+   - 누가 무엇을 읽고 고칠 수 있는지, 개인정보가 있으면 어떻게 다룰지 적어 주세요.
+   - 밖에서 가져와야 하는 데이터가 있으면 어디서 어떻게 구할지 적어 주세요.`,
+  stack: () => `**기술 구성**
+   - 화면, 서버, 데이터베이스, 로그인, 배포에 쓸 기술을 하나씩 추천하고 이유를 적어 주세요. 내 조건에 정한 기술이 있으면 그것을 따라 주세요.
+   - 필요한 외부 API와 예상 월 비용을 사용자가 거의 없을 때와 1,000명일 때로 나누어 적어 주세요.
+   - 기술적으로 가장 불확실한 부분과, 그것을 먼저 확인할 방법을 적어 주세요.`,
+  plan: () => `**개발 순서**
+   - 하루나 이틀에 끝낼 수 있는 작업으로 나누어 순서대로 적고, 작업마다 끝났는지 확인할 방법을 붙여 주세요.
+   - 가장 먼저 사용자에게 보여 줄 수 있는 시점이 어디인지 표시해 주세요.
+   - 일정이 밀리면 무엇부터 뺄지 적어 주세요.`,
 };
 
 function subject(src: PromptSource): string {

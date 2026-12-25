@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildPrompt, excerpt, onePerAuthor, serviceLink, type PromptSource } from "./benchmark-prompt";
+import { ASKS, buildPrompt, excerpt, onePerAuthor, serviceLink, toMode, type Ask, type PromptSource } from "./benchmark-prompt";
 
 const EMPTY: PromptSource = { kind: "idea", subject: "교대근무 달력", posts: [], pains: [], bids: [] };
 
@@ -50,4 +50,26 @@ test("글쓴이마다 하나만 남기고, 참고할 글을 쓴 사람의 글은
   const posts = [1, 2, 1, null, 3, null].map((author_id, id) => ({ id, author_id }));
   assert.deepEqual(onePerAuthor(posts).map((p) => p.id), [0, 1, 3, 4, 5]);
   assert.deepEqual(onePerAuthor(posts, 2).map((p) => p.id), [0, 3, 4, 5]);
+});
+
+test("설계: 개요는 늘 맨 앞에 넣고, 고른 설계 항목만 이어 붙인다", () => {
+  const p = buildPrompt(EMPTY, ["data", "benchmark"], "혼자 개발", "design");
+  assert.match(p, /1\. \*\*서비스 개요/);
+  assert.match(p, /2\. \*\*데이터 구조/);
+  assert.doesNotMatch(p, /벤치마킹|\*\*화면\*\*|후보 3개|undefined/);
+  assert.ok(p.includes("혼자 개발"));
+});
+
+test("설계: 만들 것이 정해지지 않은 분야·공고·공모전은 먼저 하나를 고르게 한다", () => {
+  for (const kind of ["topic", "bid", "contest"] as const) assert.match(buildPrompt({ ...EMPTY, kind }, ["plan"], "", "design"), /후보 3개/);
+});
+
+test("벤치마킹 프롬프트에는 설계 항목이 섞이지 않는다", () => {
+  const p = buildPrompt(EMPTY, Object.keys(ASKS) as Ask[]);
+  assert.match(p, /3\. \*\*아이디어/);
+  assert.doesNotMatch(p, /서비스 개요|기술 구성/);
+});
+
+test("주소의 mode 값은 아는 것만 받는다", () => {
+  assert.deepEqual([toMode("design"), toMode("x"), toMode(null)], ["design", "research", "research"]);
 });
