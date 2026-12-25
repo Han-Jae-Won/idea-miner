@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GuideSwitch } from "@/components/guide";
+import { ScriptDetails, ScriptSummary } from "@/components/script-details";
 import { Chip, ChipRow, Empty, LINK, NOTE, Page, PageTitle, SearchForm } from "@/components/ui";
+import { SCRIPTS } from "@/lib/pami";
 import { STEPS, searchHelp } from "@/lib/help-guide";
 
 export const metadata: Metadata = { title: "도움말 · idea-miner" };
@@ -15,9 +18,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
 
   return (
     <Page>
-      <PageTitle title="도움말" count={q ? `${count}건` : undefined}>
-        화면마다 무엇을 볼 수 있는지, 낱말이 무슨 뜻인지 모았습니다.
-      </PageTitle>
+      <PageTitle title="도움말" guide="help" count={q ? `${count}건` : undefined} />
       <div className="mt-4 space-y-3">
         <SearchForm action="/help" q={q} placeholder="도움말 검색" hidden={{}} />
         {!q && (
@@ -32,7 +33,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
 
       {!q && (
         <section id="start" className="mt-6">
-          <h2 className="text-lg font-bold">처음이라면 이 순서로</h2>
+          <h2 className="text-lg font-bold">처음이라면 이렇게 해 보세요</h2>
           <ol className="mt-3 space-y-1">
             {STEPS.map((s, i) => (
               <li key={s.href}>
@@ -48,6 +49,9 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
               </li>
             ))}
           </ol>
+          <div className="mt-4">
+            <GuideSwitch />
+          </div>
         </section>
       )}
 
@@ -63,12 +67,22 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
                     화면 열기 →
                   </Link>
                 </div>
-                <p className="mt-1 text-[15px] leading-relaxed">{g.lead}</p>
-                <ul className={`mt-2 list-disc space-y-1 pl-4 ${NOTE}`}>
+                <div className="mt-3">
+                  <ScriptSummary script={SCRIPTS[g.id]} />
+                </div>
+                {/* 화면이 길어 보이지 않게 접어 둔다. 검색했을 때는 찾은 말이 보이게 펼친다 */}
+                <details key={q} open={Boolean(q)} className="mt-2">
+                  <summary className="cursor-pointer py-2 text-sm text-muted">누가·언제·어디서·왜·어떻게</summary>
+                  <div className="mt-1">
+                    <ScriptDetails script={SCRIPTS[g.id]} />
+                  </div>
+                <p className="mt-3 text-sm font-semibold">알아 두세요</p>
+                <ul className={`mt-1 list-disc space-y-1 pl-4 ${NOTE}`}>
                   {g.points.map((p) => (
                     <li key={p}>{p}</li>
                   ))}
                 </ul>
+                </details>
               </section>
             ))}
           </div>
@@ -110,7 +124,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
         </section>
       )}
 
-      {count === 0 && <Empty action={{ href: "/help", label: "모든 도움말 보기" }}>&lsquo;{q}&rsquo;에 관한 도움말이 없습니다.</Empty>}
+      {count === 0 && <Empty action={{ href: "/help", label: "모든 도움말 보기" }}>&lsquo;{q}&rsquo;에 관한 도움말이 없어요.</Empty>}
     </Page>
   );
 }

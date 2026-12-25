@@ -52,8 +52,8 @@ export default async function TopicsPage({ searchParams }: PageProps<"/topics">)
 
   return (
     <Page>
-      <PageTitle title="주제 뽑기" help="topics">
-        모인 글이 아직 잘 쓰지 않는 방식을 골라 한 줄 주제로 이어 붙입니다. OKKY 글하고만 견주므로, 마음에 드는 주제는 AI 프롬프트로 시중 서비스부터 확인하세요.
+      <PageTitle title="주제 뽑기" guide="topics">
+        만들어 볼 만한 주제입니다. 이미 있는 서비스인지는 ‘AI에게 시킬 말’로 확인하세요.
       </PageTitle>
       <div className="mt-4">
         <ChipRow label="분야">
@@ -78,7 +78,7 @@ export default async function TopicsPage({ searchParams }: PageProps<"/topics">)
           <Card label="외주 공고에서" line={system.line} note={system.line} keptId={kept.get(system.line)}>
             <p className={`mt-2 ${NOTE}`}>
               기관 {system.system.orgs}곳이 {system.system.name} 시스템을 따로 맡겼습니다.
-              {system.system.budget !== null && ` 예산 중간값은 ${formatWon(system.system.budget)}입니다.`}{" "}
+              {system.system.budget !== null && ` 보통 ${formatWon(system.system.budget)}을 씁니다.`}{" "}
               <Link href={`/bids?status=all&q=${encodeURIComponent(system.system.q)}`} className={`${LINK} whitespace-nowrap`}>
                 공고 찾기
               </Link>
@@ -122,7 +122,7 @@ function Card({ label, line, who, note, keptId, children }: { label: string; lin
           </form>
         )}
         <Link href={`/prompt?q=${encodeURIComponent(note)}`} prefetch={false} {...tip("toPrompt")} className={SECONDARY}>
-          <LinkPending>AI 프롬프트</LinkPending>
+          <LinkPending>AI에게 시킬 말</LinkPending>
         </Link>
       </div>
     </li>

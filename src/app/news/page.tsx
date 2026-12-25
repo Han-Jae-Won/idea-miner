@@ -57,8 +57,8 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
 
   return (
     <Page>
-      <PageTitle title="뉴스 실마리" help="news" count={`${found.length.toLocaleString()}건`}>
-        정부 정책뉴스에서 아이디어의 실마리가 될 문장을 골랐습니다. 단어로 골라서 엉뚱한 문장이 섞이거나 빠질 수 있습니다.
+      <PageTitle title="뉴스 실마리" guide="news" count={`${found.length.toLocaleString()}건`}>
+        정부 뉴스에서 아이디어가 될 문장을 골랐습니다. 엉뚱한 문장이 섞일 수 있습니다.
       </PageTitle>
       <div className="mt-4 space-y-3">
         <SearchForm action="/news" q={q} placeholder="뉴스 검색" hidden={{ clue, topic }} />

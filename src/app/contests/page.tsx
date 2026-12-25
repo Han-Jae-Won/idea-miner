@@ -85,7 +85,7 @@ export default async function ContestsPage({
 
   return (
     <Page>
-      <PageTitle title="공모" help="contests" count={filtered ? `${found.length.toLocaleString()}건 (접수 중 ${all.length.toLocaleString()}건)` : `접수 중 ${all.length.toLocaleString()}건`}>
+      <PageTitle title="공모" guide="contests" count={filtered ? `${found.length.toLocaleString()}건 (접수 중 ${all.length.toLocaleString()}건)` : `접수 중 ${all.length.toLocaleString()}건`}>
         {target && target !== "open" ? "자격 제한이 없는 공모전도 함께 나옵니다." : undefined}
       </PageTitle>
       <div className="mt-4 space-y-3">
@@ -102,7 +102,7 @@ export default async function ContestsPage({
         </ChipRow>
         <div className="flex gap-2">
           <FilterSelect
-            label="자격요건"
+            label="신청 자격"
             value={target}
             options={[
               { value: "", label: "모든 자격", href: href(base, { target: "" }) },
@@ -131,8 +131,8 @@ export default async function ContestsPage({
             label="정렬"
             value={sort}
             options={[
-              { value: "", label: "마감 임박순", href: href(base, { sort: "" }) },
-              { value: "new", label: "최근 등록순", href: href(base, { sort: "new" }) },
+              { value: "", label: "곧 끝나는 순", href: href(base, { sort: "" }) },
+              { value: "new", label: "새로 올라온 순", href: href(base, { sort: "new" }) },
             ]}
           />
         </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Guide } from "@/components/guide";
 import { HelpTip } from "@/components/help-tip";
 import { LINK, Page, PRIMARY, SECONDARY, SearchForm } from "@/components/ui";
 import { dDayLabel, daysLeft, type ContestRow } from "@/lib/contests";
@@ -38,8 +39,10 @@ export default async function Home() {
 
   return (
     <Page>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-bold">아이디어 발굴기 <HelpTip id="home" /></h1>
+      <div>
+        <Guide id="home">
+          <h1 className="text-[22px] font-bold">아이디어 발굴기</h1>
+        </Guide>
         {lastRun?.at && <p className="text-sm text-muted">마지막 새로 가져오기 {formatDateTime(lastRun.at)}</p>}
       </div>
       <div className="mt-4">
@@ -49,8 +52,8 @@ export default async function Home() {
       <h2 className="mt-7 text-lg font-bold">오늘 할 일 <HelpTip id="today" /></h2>
       <div className="mt-3 space-y-3">
         {urgent.length > 0 && (
-          <section aria-label="마감 임박 공모" className="rounded-xl border border-line p-4">
-            <h3 className="font-bold">마감 임박 공모 <HelpTip id="urgent" /></h3>
+          <section aria-label="곧 끝나는 공모전" className="rounded-xl border border-line p-4">
+            <h3 className="font-bold">곧 끝나는 공모전 <HelpTip id="urgent" /></h3>
             <ul className="mt-2 divide-y divide-line">
               {urgent.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 py-2">
@@ -82,8 +85,8 @@ export default async function Home() {
         )}
 
         {ideaCount > 0 && (
-          <section aria-label="진행 중 제작" className="rounded-xl border border-line p-4">
-            <h3 className="font-bold">진행 중 제작 <HelpTip id="making" /></h3>
+          <section aria-label="만들고 있는 아이디어" className="rounded-xl border border-line p-4">
+            <h3 className="font-bold">만들고 있는 아이디어 <HelpTip id="making" /></h3>
             <p className="mt-1 text-sm text-muted">적어 둔 아이디어 {ideaCount.toLocaleString()}개</p>
             {ideaRows[0] && <p className="mt-2 line-clamp-2 leading-snug font-medium break-words">{ideaRows[0].body}</p>}
             <Link href={ideaRows[0] ? `/ideas/${ideaRows[0].id}` : "/ideas"} className={`${PRIMARY} mt-3 w-full`}>
@@ -97,7 +100,7 @@ export default async function Home() {
         )}
       </div>
 
-      <h2 className="mt-7 text-lg font-bold">빠른 실행 <HelpTip id="quick" /></h2>
+      <h2 className="mt-7 text-lg font-bold">바로 가기 <HelpTip id="quick" /></h2>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Link href="/contests" className={`${PRIMARY} min-h-14 text-base`}>
           공모 찾기
@@ -113,7 +116,7 @@ export default async function Home() {
         </Link>
       </div>
       <Link href="/help" className={`mt-5 inline-flex min-h-11 items-center text-sm ${LINK}`}>
-        처음이거나 낱말이 헷갈리면 도움말 보기 →
+        모르는 게 있으면 도움말 보기 →
       </Link>
     </Page>
   );

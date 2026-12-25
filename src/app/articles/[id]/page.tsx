@@ -81,7 +81,7 @@ export default async function ArticlePage({ params, searchParams }: PageProps<"/
         </a>
         {a.kind === "project" && (
           <Link href={`/prompt?article=${a.id}`} {...tip("toPrompt")} className={SECONDARY}>
-            AI 프롬프트
+            AI에게 시킬 말
           </Link>
         )}
       </div>

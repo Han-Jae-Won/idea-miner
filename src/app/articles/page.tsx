@@ -70,7 +70,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
 
   return (
     <Page>
-      <PageTitle title="글 찾기" help="articles" />
+      <PageTitle title="글 찾기" guide="articles" />
       <div className="mt-3 space-y-3">
         <SearchForm action="/articles" q={q} placeholder="제목·본문 검색" hidden={{ tag, kind: kind === DEFAULT_KIND ? "" : kind, topic, platform }} />
         <ChipRow label="글 종류">
@@ -82,7 +82,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         </ChipRow>
         <div className="flex gap-2">
           <FilterSelect label="분야" value={topic} options={options("모든 분야", topic, Object.keys(TOPICS), (v) => href(base, { topic: v }))} />
-          <FilterSelect label="플랫폼" value={platform} options={options("모든 플랫폼", platform, Object.keys(PLATFORMS), (v) => href(base, { platform: v }))} />
+          <FilterSelect label="쓰는 곳" value={platform} options={options("쓰는 곳 전체", platform, Object.keys(PLATFORMS), (v) => href(base, { platform: v }))} />
           <FilterSelect
             label="태그"
             value={tag}

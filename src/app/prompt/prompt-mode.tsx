@@ -21,7 +21,7 @@ export function ModeTabs() {
     window.history.replaceState(null, "", s ? `/prompt?${s}` : "/prompt");
   };
   return (
-    <div role="group" aria-label="프롬프트 종류" className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-surface p-1">
+    <div role="group" aria-label="무엇을 시킬지" className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-surface p-1">
       {(Object.keys(MODES) as Mode[]).map((m) => (
         <button
           key={m}

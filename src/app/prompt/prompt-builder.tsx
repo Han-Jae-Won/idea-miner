@@ -57,7 +57,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
             />
           </label>
           <label className={LABEL}>
-            상세 요구사항
+            꼭 있어야 할 것
             <textarea
               value={draft.requirements}
               onChange={(e) => setDraft({ ...draft, requirements: e.target.value })}
@@ -70,7 +70,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         </>
       )}
       <fieldset>
-        <legend className="text-sm font-semibold">AI에 요청할 것</legend>
+        <legend className="text-sm font-semibold">AI에게 물어볼 것</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
           {all.map((a) => (
             <label key={a} className="flex items-center min-h-11 gap-2">
@@ -97,7 +97,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         />
       </label>
       <button onClick={copy} className={PRIMARY}>
-        {status === "copied" ? "복사했습니다" : "프롬프트 복사"}
+        {status === "copied" ? "복사했습니다" : "복사하기"}
       </button>
       <p role="status" className={status ? "-mt-2 text-xs text-muted" : "sr-only"}>
         {status === "copied" && "쓰는 AI의 대화창에 붙여 넣으세요. 웹 검색을 켜면 더 정확합니다."}
@@ -108,7 +108,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         readOnly
         value={prompt}
         rows={18}
-        aria-label="만든 프롬프트"
+        aria-label="AI에게 시킬 말"
         className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm leading-relaxed"
       />
     </div>

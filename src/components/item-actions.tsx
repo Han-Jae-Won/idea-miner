@@ -37,7 +37,7 @@ export function ItemActions({
       </form>
       {promptHref && (
         <Link href={promptHref} prefetch={false} {...tip("toPrompt")} className={PLAIN}>
-          <LinkPending>AI 프롬프트</LinkPending>
+          <LinkPending>AI에게 시킬 말</LinkPending>
         </Link>
       )}
     </div>

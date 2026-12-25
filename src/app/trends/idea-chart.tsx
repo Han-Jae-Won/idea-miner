@@ -67,7 +67,7 @@ export function IdeaChart({ points, maxCnt, minInterest, recentMonths, fewPosts 
         viewBox={`0 0 ${W} ${H}`}
         className="block w-full select-none"
         role="group"
-        aria-label="분야별 최근 글 수와 관심도"
+        aria-label="분야별 최근 글 수와 인기 점수"
         onPointerDown={pickNearest}
         onPointerMove={(e) => e.pointerType === "mouse" && pickNearest(e)}
       >
@@ -111,7 +111,7 @@ export function IdeaChart({ points, maxCnt, minInterest, recentMonths, fewPosts 
             role="button"
             tabIndex={0}
             aria-pressed={p.topic === active.topic}
-            aria-label={`${p.topic}, 관심도 ${p.interest}, 최근 ${recentMonths}개월 ${p.recentCnt}개`}
+            aria-label={`${p.topic}, 인기 점수 ${p.interest}, 최근 ${recentMonths}개월 ${p.recentCnt}개`}
             className={`cursor-pointer outline-none ${MARK[p.status]}`}
             onFocus={() => setPicked(p.topic)}
           >
@@ -123,7 +123,7 @@ export function IdeaChart({ points, maxCnt, minInterest, recentMonths, fewPosts 
 
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
         <Legend status="gap">노려볼 만함</Legend>
-        <Legend status="rising">관심 높지만 빠르게 느는 중</Legend>
+        <Legend status="rising">인기 많지만 빠르게 느는 중</Legend>
         <Legend status="none">나머지</Legend>
         <Legend status="none" few>
           속 빈 표시 = 글 {fewPosts}개 미만, 우연일 수 있음
@@ -138,8 +138,7 @@ export function IdeaChart({ points, maxCnt, minInterest, recentMonths, fewPosts 
         <span className="min-w-0">
           <span className="block text-sm font-semibold">{active.topic}</span>
           <span className="mt-0.5 block text-xs text-muted">
-            관심도 {active.interest} · 최근 {active.recentCnt}개 · 비중 {active.change >= 0 ? "+" : "−"}
-            {Math.abs(active.change).toFixed(1)}%p
+            인기 점수 {active.interest} · 최근 {active.recentCnt}개 · 100개 중 {Math.abs(active.change).toFixed(1)}개 {active.change >= 0 ? "늘었음" : "줄었음"}
           </span>
         </span>
         <span className="shrink-0 text-sm font-semibold text-accent">글 보기 →</span>

@@ -25,7 +25,7 @@ export function TargetPicker({ q, topic, topics, maxLength }: { q: string; topic
         />
         <button className={SECONDARY}>{design ? "이 주제로 만들기" : "이 아이디어로 만들기"}</button>
       </form>
-      {design && <p className={`mt-2 ${NOTE}`}>다음 화면에서 아이디어와 상세 요구사항도 적을 수 있습니다.</p>}
+      {design && <p className={`mt-2 ${NOTE}`}>다음 화면에서 아이디어와 꼭 있어야 할 것도 적을 수 있습니다.</p>}
       <p className="mt-4 text-sm text-muted">{design ? "주제가" : "아이디어가"} 아직 없으면 분야를 고르세요.</p>
       <div className="mt-2">
         <ChipRow label="분야" wrap>
