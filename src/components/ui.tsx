@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { TipId } from "@/lib/help";
-import { HelpTip, tip } from "./help-tip";
+import type { ScriptId } from "@/lib/pami";
+import { Guide } from "./guide";
+import { tip } from "./help-tip";
 import { LinkPending } from "./nav";
 
 /** 여러 화면이 함께 쓰는 모양. 색은 globals.css 의 변수(line, surface, muted, accent)를 따른다 */
@@ -20,14 +22,16 @@ export function Page({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto w-full max-w-3xl px-4 pt-5 pb-12">{children}</main>;
 }
 
-export function PageTitle({ title, count, help, children }: { title: string; count?: string; help?: TipId; children?: React.ReactNode }) {
+export function PageTitle({ title, count, guide, children }: { title: string; count?: string; guide?: ScriptId; children?: React.ReactNode }) {
+  const heading = (
+    <h1 className="text-[22px] leading-tight font-bold">
+      {title}
+      {count && <span className="ml-2 text-sm font-normal text-muted">{count}</span>}
+    </h1>
+  );
   return (
     <div>
-      <h1 className="text-[22px] leading-tight font-bold">
-        {title}
-        {count && <span className="ml-2 text-sm font-normal text-muted">{count}</span>}
-        {help && <HelpTip id={help} />}
-      </h1>
+      {guide ? <Guide id={guide}>{heading}</Guide> : heading}
       {children && <p className={`mt-1.5 ${NOTE}`}>{children}</p>}
     </div>
   );

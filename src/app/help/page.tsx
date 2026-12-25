@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GuideSwitch } from "@/components/guide";
 import { Chip, ChipRow, Empty, LINK, NOTE, Page, PageTitle, SearchForm } from "@/components/ui";
 import { STEPS, searchHelp } from "@/lib/help-guide";
 
@@ -15,9 +16,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
 
   return (
     <Page>
-      <PageTitle title="도움말" count={q ? `${count}건` : undefined}>
-        화면마다 무엇을 볼 수 있는지, 낱말이 무슨 뜻인지 모았습니다.
-      </PageTitle>
+      <PageTitle title="도움말" guide="help" count={q ? `${count}건` : undefined} />
       <div className="mt-4 space-y-3">
         <SearchForm action="/help" q={q} placeholder="도움말 검색" hidden={{}} />
         {!q && (
@@ -32,7 +31,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
 
       {!q && (
         <section id="start" className="mt-6">
-          <h2 className="text-lg font-bold">처음이라면 이 순서로</h2>
+          <h2 className="text-lg font-bold">처음이라면 이렇게 해 보세요</h2>
           <ol className="mt-3 space-y-1">
             {STEPS.map((s, i) => (
               <li key={s.href}>
@@ -48,6 +47,9 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
               </li>
             ))}
           </ol>
+          <div className="mt-4">
+            <GuideSwitch />
+          </div>
         </section>
       )}
 
@@ -110,7 +112,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
         </section>
       )}
 
-      {count === 0 && <Empty action={{ href: "/help", label: "모든 도움말 보기" }}>&lsquo;{q}&rsquo;에 관한 도움말이 없습니다.</Empty>}
+      {count === 0 && <Empty action={{ href: "/help", label: "모든 도움말 보기" }}>&lsquo;{q}&rsquo;에 관한 도움말이 없어요.</Empty>}
     </Page>
   );
 }

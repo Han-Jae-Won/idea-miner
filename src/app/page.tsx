@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Guide } from "@/components/guide";
 import { HelpTip } from "@/components/help-tip";
 import { LINK, Page, PRIMARY, SECONDARY, SearchForm } from "@/components/ui";
 import { dDayLabel, daysLeft, type ContestRow } from "@/lib/contests";
@@ -38,8 +39,10 @@ export default async function Home() {
 
   return (
     <Page>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-bold">아이디어 발굴기 <HelpTip id="home" /></h1>
+      <div>
+        <Guide id="home">
+          <h1 className="text-[22px] font-bold">아이디어 발굴기</h1>
+        </Guide>
         {lastRun?.at && <p className="text-sm text-muted">마지막 새로 가져오기 {formatDateTime(lastRun.at)}</p>}
       </div>
       <div className="mt-4">
@@ -113,7 +116,7 @@ export default async function Home() {
         </Link>
       </div>
       <Link href="/help" className={`mt-5 inline-flex min-h-11 items-center text-sm ${LINK}`}>
-        처음이거나 낱말이 헷갈리면 도움말 보기 →
+        모르는 게 있으면 도움말 보기 →
       </Link>
     </Page>
   );

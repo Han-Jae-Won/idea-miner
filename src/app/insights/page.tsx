@@ -129,7 +129,7 @@ export default async function InsightsPage() {
 
   return (
     <Page>
-      <PageTitle title="노려볼 분야" help="insights">
+      <PageTitle title="노려볼 분야" guide="insights">
         최근 {RECENT_MONTHS}개월 사이드프로젝트 글 {recentTotal.toLocaleString()}개, 불편을 적은 글 {painPosts.length.toLocaleString()}개, 접수 중인 구축·개발 공고{" "}
         {openBids.length.toLocaleString()}건, 개발·창업 공모전 {contests.length.toLocaleString()}건을 함께 본 결과입니다.
       </PageTitle>

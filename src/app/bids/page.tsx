@@ -73,7 +73,7 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
 
   return (
     <Page>
-      <PageTitle title="외주 공고" help="bids" count={`${count.toLocaleString()}건`}>
+      <PageTitle title="외주 공고" guide="bids" count={`${count.toLocaleString()}건`}>
         나라장터에 올라온 소프트웨어 용역입니다. 제목을 누르면 공고 원문이 열립니다.
       </PageTitle>
       <div className="mt-4 space-y-3">

@@ -46,8 +46,8 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
 
   return (
     <Page>
-      <PageTitle title="불편 모음" help="pains" count={`${found.length.toLocaleString()}개`}>
-        사이드프로젝트 글에서 만든 사람이 불편했다고 적은 문장입니다. 단어로 골라서 엉뚱한 문장이 섞이거나 빠질 수 있습니다.
+      <PageTitle title="불편 모음" guide="pains" count={`${found.length.toLocaleString()}개`}>
+        만든 사람이 불편했다고 적은 문장입니다. 엉뚱한 문장이 섞일 수 있습니다.
       </PageTitle>
       <div className="mt-4">
         <ChipRow label="분야">
@@ -63,7 +63,7 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
       </div>
       {topic && (
         <Link href={`/prompt?topic=${encodeURIComponent(topic)}`} className={`mt-2 inline-flex min-h-11 items-center text-sm ${LINK}`}>
-          {topic} 분야로 AI 프롬프트 만들기 →
+          {topic} 분야로 AI에게 시킬 말 만들기 →
         </Link>
       )}
       <ul className={`mt-2 ${LIST}`}>

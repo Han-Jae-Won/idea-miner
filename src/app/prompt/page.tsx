@@ -70,8 +70,8 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
   return (
     <Page>
       {back && <BackLink href={back.href}>{back.label}</BackLink>}
-      <PageTitle title="AI에게 시킬 말" help="prompt">
-        기존 서비스를 조사하거나 서비스 설계를 맡기는 글을 만듭니다. 여기 모인 비슷한 글과 불편 문장이 함께 들어갑니다. 복사해서 ChatGPT, Claude, Gemini 같은 AI에 붙여 넣으세요.
+      <PageTitle title="AI에게 시킬 말" guide="prompt">
+        만든 글을 복사해서 ChatGPT, Claude, Gemini 같은 AI에 붙여 넣으세요.
       </PageTitle>
       <ModeTabs />
 

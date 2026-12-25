@@ -3,7 +3,7 @@
  * 화면(prompt-builder.tsx)에서 고를 때마다 다시 만들므로 DB 를 쓰지 않는 순수 함수로 둔다.
  */
 export const ASKS = {
-  benchmark: "기존 서비스 벤치마킹",
+  benchmark: "비슷한 서비스 조사",
   difference: "차별점",
   ideas: "아이디어",
   features: "핵심 기능",
@@ -17,8 +17,8 @@ export type Ask = keyof typeof ASKS;
 
 /** research: 무엇을 만들지 찾기, design: 정한 것을 어떻게 만들지 설계하기 */
 export const MODES = {
-  research: { label: "벤치마킹·아이디어", asks: ["benchmark", "difference", "ideas"] },
-  design: { label: "서비스 설계", asks: ["features", "requirements", "screens", "data", "stack", "plan"] },
+  research: { label: "비슷한 서비스 찾기", asks: ["benchmark", "difference", "ideas"] },
+  design: { label: "만들 계획 짜기", asks: ["features", "requirements", "screens", "data", "stack", "plan"] },
 } as const satisfies Record<string, { label: string; asks: readonly Ask[] }>;
 export type Mode = keyof typeof MODES;
 

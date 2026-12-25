@@ -30,7 +30,7 @@ export default async function IdeaPage({ params }: PageProps<"/ideas/[id]">) {
   return (
     <Page>
       <BackLink href="/ideas">아이디어 노트</BackLink>
-      <PageTitle title="아이디어" count={`${formatDate(idea.created_at)} 작성`} />
+      <PageTitle title="아이디어" guide="idea" count={`${formatDate(idea.created_at)} 작성`} />
       <form action={updateIdea} className="mt-3 flex flex-col gap-2">
         <input type="hidden" name="id" value={id} />
         <textarea
@@ -49,10 +49,10 @@ export default async function IdeaPage({ params }: PageProps<"/ideas/[id]">) {
       </form>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <Link href={`/prompt?idea=${id}`} {...tip("research")} className={SECONDARY}>
-          벤치마킹 프롬프트
+          비슷한 서비스 찾기
         </Link>
         <Link href={`/prompt?idea=${id}&mode=design`} {...tip("design")} className={SECONDARY}>
-          설계 프롬프트
+          만들 계획 짜기
         </Link>
       </div>
 

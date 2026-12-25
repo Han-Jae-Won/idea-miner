@@ -85,7 +85,7 @@ export default async function ContestsPage({
 
   return (
     <Page>
-      <PageTitle title="공모" help="contests" count={filtered ? `${found.length.toLocaleString()}건 (접수 중 ${all.length.toLocaleString()}건)` : `접수 중 ${all.length.toLocaleString()}건`}>
+      <PageTitle title="공모" guide="contests" count={filtered ? `${found.length.toLocaleString()}건 (접수 중 ${all.length.toLocaleString()}건)` : `접수 중 ${all.length.toLocaleString()}건`}>
         {target && target !== "open" ? "자격 제한이 없는 공모전도 함께 나옵니다." : undefined}
       </PageTitle>
       <div className="mt-4 space-y-3">

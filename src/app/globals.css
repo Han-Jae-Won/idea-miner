@@ -76,3 +76,20 @@ body {
     transition: none !important;
   }
 }
+
+/* 설명하는 캐릭터 파미 */
+.pami-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pami-blink 5s infinite;
+}
+@keyframes pami-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+.pami-in {
+  animation: pami-in 0.25s ease-out;
+}
+@keyframes pami-in {
+  from { opacity: 0; transform: translateY(8px); }
+}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Pami } from "./pami";
 
 const ID = "help-balloon";
 const OPEN_MS = 250; // 지나가는 마우스에는 뜨지 않게
@@ -123,7 +124,7 @@ function BalloonOnPage() {
       if (el?.matches(":focus-visible")) {
         pinned = false;
         open(el);
-      }
+      } else if (current && el !== current && !inBalloon(e.target)) close(); // 누르면 사라지는 버튼(파미)에서 옮겨 온 경우
     };
     const onBlur = (e: FocusEvent) => {
       if (current && find(e.target) === current && !inBalloon(e.relatedTarget)) close();
@@ -161,14 +162,19 @@ function BalloonOnPage() {
       ref={box}
       id={ID}
       role="tooltip"
-      className="fixed top-0 left-0 z-50 w-max max-w-[min(18rem,calc(100vw-1rem))] rounded-xl bg-foreground px-3.5 py-2.5 text-left text-[13px] leading-relaxed font-normal text-background shadow-lg"
+      className="fixed top-0 left-0 z-50 w-max max-w-[min(18rem,calc(100vw-1rem))] rounded-xl bg-foreground px-3.5 py-2.5 text-left text-sm leading-relaxed font-normal text-background shadow-lg"
     >
-      {shown.text}
-      {shown.more && (
-        <Link href={shown.more} className="-mb-1.5 block py-1.5 font-semibold underline underline-offset-2">
-          도움말에서 자세히 보기
-        </Link>
-      )}
+      <div className="flex items-start gap-2.5">
+        {shown.more && <Pami size={32} />}
+        <div>
+          {shown.text}
+          {shown.more && (
+            <Link href={shown.more} className="-mb-1.5 block py-1.5 font-semibold underline underline-offset-2">
+              더 알아보기
+            </Link>
+          )}
+        </div>
+      </div>
       <span ref={arrow} aria-hidden className="absolute h-2.5 w-2.5 -translate-x-1/2 rotate-45 bg-foreground" />
     </div>
   );

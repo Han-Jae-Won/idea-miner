@@ -70,7 +70,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
 
   return (
     <Page>
-      <PageTitle title="글 찾기" help="articles" />
+      <PageTitle title="글 찾기" guide="articles" />
       <div className="mt-3 space-y-3">
         <SearchForm action="/articles" q={q} placeholder="제목·본문 검색" hidden={{ tag, kind: kind === DEFAULT_KIND ? "" : kind, topic, platform }} />
         <ChipRow label="글 종류">
