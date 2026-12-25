@@ -79,7 +79,7 @@ export default async function TrendsPage() {
 
   return (
     <Page>
-      <PageTitle title="트렌드 · 빈틈">제목·태그·본문의 키워드로 자동 분류한 결과입니다 (규칙 기반이라 틀린 분류가 섞여 있습니다).</PageTitle>
+      <PageTitle title="흐름 · 빈틈">제목·태그·본문의 키워드로 자동 분류한 결과입니다 (규칙 기반이라 틀린 분류가 섞여 있습니다).</PageTitle>
       <div className="mt-4">
         <ChipRow label="이 화면의 차례">
           <Chip href="#chart">발굴 차트</Chip>

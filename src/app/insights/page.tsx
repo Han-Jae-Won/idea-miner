@@ -32,7 +32,7 @@ import {
 } from "@/lib/insights";
 import { articleHref } from "@/lib/path";
 
-export const metadata: Metadata = { title: "통찰 · idea-miner" };
+export const metadata: Metadata = { title: "노려볼 분야 · idea-miner" };
 
 const HERE = "/insights";
 const NOTE = `mt-1 ${NOTE_TEXT}`;
@@ -128,7 +128,7 @@ export default async function InsightsPage() {
 
   return (
     <Page>
-      <PageTitle title="통찰">
+      <PageTitle title="노려볼 분야">
         최근 {RECENT_MONTHS}개월 사이드프로젝트 글 {recentTotal.toLocaleString()}개, 불편을 적은 글 {painPosts.length.toLocaleString()}개, 접수 중인 구축·개발 공고{" "}
         {openBids.length.toLocaleString()}건, 개발·창업 공모전 {contests.length.toLocaleString()}건을 함께 본 결과입니다.
       </PageTitle>

@@ -3,8 +3,8 @@ import { LinkPending } from "./nav";
 
 /** 여러 화면이 함께 쓰는 모양. 색은 globals.css 의 변수(line, surface, muted, accent)를 따른다 */
 export const FIELD =
-  "rounded-lg border border-line-strong bg-background px-3 py-2.5 text-base placeholder:text-zinc-400 focus:border-accent focus:outline-none dark:placeholder:text-zinc-500";
-export const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold";
+  "rounded-lg border border-line-strong bg-background px-3 py-2.5 text-base placeholder:text-zinc-500 focus:border-accent focus:outline-none dark:placeholder:text-zinc-500";
+export const BUTTON = "inline-flex min-h-12 items-center justify-center rounded-lg px-4 text-sm font-semibold";
 export const PRIMARY = `${BUTTON} bg-accent-strong text-white disabled:opacity-60`;
 export const SECONDARY = `${BUTTON} border border-line-strong hover:bg-surface`;
 export const DANGER = `${BUTTON} border border-red-300 text-red-600 dark:border-red-900 dark:text-red-400`;
@@ -12,7 +12,7 @@ export const LINK = "font-semibold text-accent";
 export const LIST = "divide-y divide-line";
 /** 목록 한 줄. 넓은 화면에서 마우스를 올리면 누를 수 있다는 것이 보인다 */
 export const ROW = "-mx-4 block px-4 py-3.5 hover:bg-surface active:bg-surface";
-export const NOTE = "text-[13px] leading-relaxed text-muted";
+export const NOTE = "text-sm leading-relaxed text-muted";
 
 export function Page({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto w-full max-w-3xl px-4 pt-5 pb-12">{children}</main>;
@@ -52,11 +52,11 @@ export function Chip({ href, on = false, count, children }: { href: string; on?:
     <Link
       href={href}
       aria-current={on || undefined}
-      className={`flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap ${on ? "bg-foreground font-medium text-background" : "bg-surface text-soft"}`}
+      className={`flex min-h-10 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap ${on ? "bg-foreground font-medium text-background" : "bg-surface text-soft"}`}
     >
       <LinkPending>
         {children}
-        {count !== undefined && <span className="ml-1 text-xs opacity-70">{count.toLocaleString()}</span>}
+        {count !== undefined && <span className="ml-1 text-[13px] opacity-70">{count.toLocaleString()}</span>}
       </LinkPending>
     </Link>
   );

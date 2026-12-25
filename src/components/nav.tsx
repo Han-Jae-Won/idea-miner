@@ -6,47 +6,48 @@ import { usePathname } from "next/navigation";
 type Item = { href: string; label: string };
 type Group = { label: string; icon: React.ReactNode; items: Item[] };
 
-/** 화면을 하는 일에 따라 4묶음으로 나눈다. 모바일은 아래 탭(묶음) + 위 작은 탭(묶음 안 화면), 넓은 화면은 위 메뉴 한 줄 */
+/** 홈은 컨트롤 센터, 나머지는 공모 신청·앱/웹 제작·자료 3축과 저장함으로 나눈다 */
 const GROUPS: Group[] = [
+  { label: "홈", icon: <path d="M4 11l8-7 8 7M6 9v11h12V9" />, items: [{ href: "/", label: "홈" }] },
   {
-    label: "글",
-    icon: <path d="M5 6h14M5 12h14M5 18h9" />,
-    items: [{ href: "/", label: "글" }],
-  },
-  {
-    label: "분석",
-    icon: <path d="M5 20v-7M12 20V5M19 20v-10" />,
-    items: [
-      { href: "/insights", label: "통찰" },
-      { href: "/trends", label: "트렌드" },
-      { href: "/pains", label: "불편" },
-      { href: "/news", label: "뉴스" },
-    ],
-  },
-  {
-    label: "기회",
+    label: "공모",
     icon: <path d="M6 21V4M6 5h12l-3 4 3 4H6" />,
     items: [
-      { href: "/contests", label: "공모전" },
+      { href: "/contests", label: "공모" },
       { href: "/bids", label: "외주" },
     ],
   },
   {
-    label: "내 작업",
+    label: "만들기",
     icon: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
     items: [
-      { href: "/topics", label: "뽑기" },
-      { href: "/ideas", label: "노트" },
-      { href: "/saved", label: "저장" },
-      { href: "/prompt", label: "프롬프트" },
+      { href: "/topics", label: "주제 뽑기" },
+      { href: "/ideas", label: "아이디어" },
+      { href: "/prompt", label: "AI에게 시킬 말" },
+      { href: "/insights", label: "노려볼 분야" },
+      { href: "/pains", label: "불편 모음" },
     ],
+  },
+  {
+    label: "자료",
+    icon: <path d="M5 6h14M5 12h14M5 18h9" />,
+    items: [
+      { href: "/articles", label: "글 찾기" },
+      { href: "/trends", label: "흐름" },
+      { href: "/news", label: "뉴스 실마리" },
+    ],
+  },
+  {
+    label: "저장함",
+    icon: <path d="M6 3h12v18l-6-4-6 4z" />,
+    items: [{ href: "/saved", label: "저장함" }],
   },
 ];
 
 const HIDDEN = ["/login"];
 
 function isAt(path: string, href: string): boolean {
-  if (href === "/") return path === "/" || path.startsWith("/articles");
+  if (href === "/") return path === "/";
   return path === href || path.startsWith(`${href}/`);
 }
 
@@ -79,7 +80,7 @@ export function TopNav() {
                     key={item.href}
                     href={item.href}
                     aria-current={on ? "page" : undefined}
-                    className={`rounded-lg px-2 py-2 whitespace-nowrap md:px-2.5 ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
+                    className={`inline-flex min-h-11 items-center rounded-lg px-2 py-2 whitespace-nowrap md:px-2.5 ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
                   >
                     <LinkPending>{item.label}</LinkPending>
                   </Link>
@@ -129,7 +130,7 @@ export function BottomNav() {
               key={g.label}
               href={g.items[0].href}
               aria-current={on ? "true" : undefined}
-              className={`flex h-14 flex-1 items-center justify-center text-[11px] ${on ? "font-semibold text-accent" : "text-muted"}`}
+              className={`flex h-14 flex-1 items-center justify-center text-xs ${on ? "font-semibold text-accent" : "text-muted"}`}
             >
               <LinkPending className="flex flex-col items-center gap-0.5">
                 <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={on ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
