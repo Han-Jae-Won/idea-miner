@@ -46,7 +46,7 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
 
   return (
     <Page>
-      <PageTitle title="불편 모음" count={`${found.length.toLocaleString()}개`}>
+      <PageTitle title="불편 모음" help="pains" count={`${found.length.toLocaleString()}개`}>
         사이드프로젝트 글에서 만든 사람이 불편했다고 적은 문장입니다. 단어로 골라서 엉뚱한 문장이 섞이거나 빠질 수 있습니다.
       </PageTitle>
       <div className="mt-4">

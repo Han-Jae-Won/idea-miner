@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { TipId } from "@/lib/help";
+import { HelpTip, tip } from "./help-tip";
 import { LinkPending } from "./nav";
 
 /** 여러 화면이 함께 쓰는 모양. 색은 globals.css 의 변수(line, surface, muted, accent)를 따른다 */
@@ -18,12 +20,13 @@ export function Page({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto w-full max-w-3xl px-4 pt-5 pb-12">{children}</main>;
 }
 
-export function PageTitle({ title, count, children }: { title: string; count?: string; children?: React.ReactNode }) {
+export function PageTitle({ title, count, help, children }: { title: string; count?: string; help?: TipId; children?: React.ReactNode }) {
   return (
     <div>
       <h1 className="text-[22px] leading-tight font-bold">
         {title}
         {count && <span className="ml-2 text-sm font-normal text-muted">{count}</span>}
+        {help && <HelpTip id={help} />}
       </h1>
       {children && <p className={`mt-1.5 ${NOTE}`}>{children}</p>}
     </div>
@@ -47,11 +50,12 @@ export function ChipRow({ label, wrap = false, children }: { label: string; wrap
   );
 }
 
-export function Chip({ href, on = false, count, children }: { href: string; on?: boolean; count?: number; children: React.ReactNode }) {
+export function Chip({ href, on = false, count, help, children }: { href: string; on?: boolean; count?: number; help?: TipId; children: React.ReactNode }) {
   return (
     <Link
       href={href}
       aria-current={on || undefined}
+      {...(help && tip(help))}
       className={`flex min-h-10 shrink-0 items-center rounded-full px-3.5 text-sm whitespace-nowrap ${on ? "bg-foreground font-medium text-background" : "bg-surface text-soft"}`}
     >
       <LinkPending>

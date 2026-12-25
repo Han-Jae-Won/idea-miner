@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { tip } from "./help-tip";
 import { LinkPending } from "./nav";
 import { SubmitButton } from "./submit-button";
 
@@ -30,12 +31,12 @@ export function ItemActions({
         {ids.map((id) => (
           <input key={id} type="hidden" name="id" value={id} />
         ))}
-        <SubmitButton pendingText={saved ? "취소 중…" : "저장 중…"} pressed={saved} className={saved ? SAVED : PLAIN}>
+        <SubmitButton pendingText={saved ? "취소 중…" : "저장 중…"} pressed={saved} help="save" className={saved ? SAVED : PLAIN}>
           {saved ? "★ 저장됨" : "☆ 저장"}
         </SubmitButton>
       </form>
       {promptHref && (
-        <Link href={promptHref} prefetch={false} className={PLAIN}>
+        <Link href={promptHref} prefetch={false} {...tip("toPrompt")} className={PLAIN}>
           <LinkPending>AI 프롬프트</LinkPending>
         </Link>
       )}

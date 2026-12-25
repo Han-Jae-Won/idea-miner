@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { tip } from "@/components/help-tip";
 import { SubmitButton } from "@/components/submit-button";
 import { BackLink, DANGER, Empty, FIELD, LIST, NOTE, PRIMARY, Page, PageTitle, ROW, SECONDARY } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -47,10 +48,10 @@ export default async function IdeaPage({ params }: PageProps<"/ideas/[id]">) {
         </SubmitButton>
       </form>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <Link href={`/prompt?idea=${id}`} className={SECONDARY}>
+        <Link href={`/prompt?idea=${id}`} {...tip("research")} className={SECONDARY}>
           벤치마킹 프롬프트
         </Link>
-        <Link href={`/prompt?idea=${id}&mode=design`} className={SECONDARY}>
+        <Link href={`/prompt?idea=${id}&mode=design`} {...tip("design")} className={SECONDARY}>
           설계 프롬프트
         </Link>
       </div>

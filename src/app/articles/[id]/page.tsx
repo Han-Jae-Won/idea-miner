@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
+import { tip } from "@/components/help-tip";
 import { SubmitButton } from "@/components/submit-button";
 import { BackLink, DANGER, FIELD, PRIMARY, Page, SECONDARY } from "@/components/ui";
 import { KIND_LABEL, type Kind } from "@/lib/classify";
@@ -66,7 +67,7 @@ export default async function ArticlePage({ params, searchParams }: PageProps<"/
         {memo === undefined ? (
           <form action={saveArticle}>
             <input type="hidden" name="id" value={a.id} />
-            <SubmitButton pendingText="저장 중…" className={PRIMARY}>
+            <SubmitButton pendingText="저장 중…" help="saveArticle" className={PRIMARY}>
               ☆ 저장
             </SubmitButton>
           </form>
@@ -79,7 +80,7 @@ export default async function ArticlePage({ params, searchParams }: PageProps<"/
           원문 ↗
         </a>
         {a.kind === "project" && (
-          <Link href={`/prompt?article=${a.id}`} className={SECONDARY}>
+          <Link href={`/prompt?article=${a.id}`} {...tip("toPrompt")} className={SECONDARY}>
             AI 프롬프트
           </Link>
         )}
