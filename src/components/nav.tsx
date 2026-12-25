@@ -79,7 +79,7 @@ export function TopNav() {
                     key={item.href}
                     href={item.href}
                     aria-current={on ? "page" : undefined}
-                    className={`rounded-lg px-2.5 py-2 whitespace-nowrap ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
+                    className={`rounded-lg px-2 py-2 whitespace-nowrap md:px-2.5 ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
                   >
                     <LinkPending>{item.label}</LinkPending>
                   </Link>
