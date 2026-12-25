@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BackLink, Chip, ChipRow, FIELD, Page, PageTitle, SECONDARY } from "@/components/ui";
+import { BackLink, Page, PageTitle } from "@/components/ui";
 import { TOPICS } from "@/lib/classify";
 import type { PromptSource } from "@/lib/benchmark-prompt";
 import { db } from "@/lib/db";
 import { bidSource, contestSource, ideaSource, newsSource, postSource, topicSource } from "@/lib/prompt-source";
 import { PromptBuilder } from "./prompt-builder";
+import { ModeTabs } from "./prompt-mode";
+import { TargetPicker } from "./target-picker";
 
 export const metadata: Metadata = { title: "AI 프롬프트 · idea-miner" };
 
@@ -19,7 +21,7 @@ function rowId(value: string): number {
   return id;
 }
 
-/** 주소에 따라 무엇에 대한 프롬프트인지 정한다: ?idea=노트번호, ?article=글번호, ?bid=공고번호, ?contest=공모전번호, ?news=뉴스번호, ?topic=분야, ?q=직접 적은 아이디어 */
+/** 주소에 따라 무엇에 대한 프롬프트인지 정한다: ?idea=노트번호, ?article=글번호, ?bid=공고번호, ?contest=공모전번호, ?news=뉴스번호, ?topic=분야, ?q=직접 적은 아이디어. ?mode=design 을 붙이면 설계 프롬프트로 연다 */
 async function findTarget(sp: Record<string, string | string[] | undefined>, q: string, topic: string): Promise<Target | null> {
   if (typeof sp.idea === "string") {
     const id = rowId(sp.idea);
@@ -63,41 +65,15 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
   const back = target?.back;
   const fromRow = [sp.idea, sp.article, sp.bid, sp.contest, sp.news].some((v) => v !== undefined); // 노트나 글, 공고에서 넘어왔으면 대상을 고르는 칸은 접어 둔다
 
-  const picker = (
-    <>
-      <form action="/prompt" className="mt-3 flex flex-col gap-2">
-        <textarea
-          key={q}
-          name="q"
-          required
-          defaultValue={q}
-          maxLength={QUERY_MAX}
-          rows={2}
-          aria-label="아이디어"
-          placeholder="예: 교대근무표를 가족과 공유하는 달력 위젯"
-          className={FIELD}
-        />
-        <button className={SECONDARY}>이 아이디어로 만들기</button>
-      </form>
-      <p className="mt-4 text-sm text-muted">아이디어가 아직 없으면 분야를 고르세요.</p>
-      <div className="mt-2">
-        <ChipRow label="분야" wrap>
-          {Object.keys(TOPICS).map((t) => (
-            <Chip key={t} href={`/prompt?topic=${encodeURIComponent(t)}`} on={topic === t}>
-              {t}
-            </Chip>
-          ))}
-        </ChipRow>
-      </div>
-    </>
-  );
+  const picker = <TargetPicker q={q} topic={topic} topics={Object.keys(TOPICS)} maxLength={QUERY_MAX} />;
 
   return (
     <Page>
       {back && <BackLink href={back.href}>{back.label}</BackLink>}
       <PageTitle title="AI 프롬프트">
-        기존 서비스 벤치마킹, 차별점, 아이디어를 물어보는 글을 만듭니다. 여기 모인 비슷한 글과 불편 문장이 함께 들어갑니다. 복사해서 ChatGPT, Claude, Gemini 같은 AI에 붙여 넣으세요.
+        기존 서비스를 조사하거나 서비스 설계를 맡기는 글을 만듭니다. 여기 모인 비슷한 글과 불편 문장이 함께 들어갑니다. 복사해서 ChatGPT, Claude, Gemini 같은 AI에 붙여 넣으세요.
       </PageTitle>
+      <ModeTabs />
 
       {!source && picker}
       {source && (
@@ -108,7 +84,7 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
           </section>
           <PromptBuilder key={`${source.kind}|${source.subject}`} source={source} />
           <details open={!fromRow} className="mt-8 border-t border-line pt-3">
-            <summary className="cursor-pointer py-1 text-sm font-semibold">다른 아이디어나 분야로 만들기</summary>
+            <summary className="cursor-pointer py-1 text-sm font-semibold">다른 주제나 분야로 만들기</summary>
             {picker}
           </details>
         </>

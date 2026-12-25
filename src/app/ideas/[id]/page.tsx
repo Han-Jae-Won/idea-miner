@@ -46,9 +46,14 @@ export default async function IdeaPage({ params }: PageProps<"/ideas/[id]">) {
           고치고 다시 찾기
         </SubmitButton>
       </form>
-      <Link href={`/prompt?idea=${id}`} className={`mt-2 w-full ${SECONDARY}`}>
-        AI에 물어볼 프롬프트 만들기
-      </Link>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Link href={`/prompt?idea=${id}`} className={SECONDARY}>
+          벤치마킹 프롬프트
+        </Link>
+        <Link href={`/prompt?idea=${id}&mode=design`} className={SECONDARY}>
+          설계 프롬프트
+        </Link>
+      </div>
 
       <section className="mt-8">
         <h2 className="font-semibold">이미 올라온 비슷한 글</h2>
