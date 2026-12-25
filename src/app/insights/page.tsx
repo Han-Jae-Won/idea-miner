@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { HelpTip, TermTip } from "@/components/help-tip";
 import { Chip, ChipRow, LINK, LIST, NOTE as NOTE_TEXT, Page, PageTitle, ROW } from "@/components/ui";
 import { formatWon } from "@/lib/bids";
 import { classify } from "@/lib/classify";
@@ -128,7 +129,7 @@ export default async function InsightsPage() {
 
   return (
     <Page>
-      <PageTitle title="노려볼 분야">
+      <PageTitle title="노려볼 분야" help="insights">
         최근 {RECENT_MONTHS}개월 사이드프로젝트 글 {recentTotal.toLocaleString()}개, 불편을 적은 글 {painPosts.length.toLocaleString()}개, 접수 중인 구축·개발 공고{" "}
         {openBids.length.toLocaleString()}건, 개발·창업 공모전 {contests.length.toLocaleString()}건을 함께 본 결과입니다.
       </PageTitle>
@@ -169,7 +170,7 @@ export default async function InsightsPage() {
       </div>
 
       <section id="best" className="mt-6">
-        <h2 className="text-lg font-bold">지금 노려볼 분야</h2>
+        <h2 className="text-lg font-bold">지금 노려볼 분야 <HelpTip id="best" /></h2>
         <p className={NOTE}>아래 신호판에서 신호가 가장 많이 켜진 분야입니다.</p>
         <ol className="mt-3 space-y-3">
           {best.map((t) => (
@@ -180,7 +181,7 @@ export default async function InsightsPage() {
       </section>
 
       <section id="signals" className="mt-10">
-        <h2 className="text-lg font-bold">분야별 신호판</h2>
+        <h2 className="text-lg font-bold">분야별 신호판 <HelpTip id="signals" /></h2>
         <p className={NOTE}>색이 칠해진 칸이 켜진 신호입니다. 숫자를 누르면 해당 목록으로 갑니다.</p>
         <table className="mt-3 w-full table-fixed border-separate border-spacing-x-0.5 border-spacing-y-0.5 text-xs">
           <thead>
@@ -188,7 +189,9 @@ export default async function InsightsPage() {
               <th className="w-[31%] pb-1 text-left font-normal">분야</th>
               {SIGNALS.map((s) => (
                 <th key={s} scope="col" className="pb-1 font-normal">
-                  {SIGNAL_LABEL[s]}
+                  <TermTip id={s} className="min-h-10 w-full">
+                    {SIGNAL_LABEL[s]}
+                  </TermTip>
                 </th>
               ))}
             </tr>
@@ -223,7 +226,7 @@ export default async function InsightsPage() {
       </section>
 
       <section id="compare" className="mt-10">
-        <h2 className="text-lg font-bold">만드는 쪽과 맡기는 쪽</h2>
+        <h2 className="text-lg font-bold">만드는 쪽과 맡기는 쪽 <HelpTip id="compare" /></h2>
         <p className={NOTE}>
           사이드프로젝트 글과 공공 외주 공고가 각각 어느 분야에 쏠려 있는지 비교했습니다. 차이가 큰 분야 {chart.length}개이고, 위로 갈수록 맡기는 쪽이 더 많습니다.
         </p>
@@ -275,7 +278,7 @@ export default async function InsightsPage() {
       </section>
 
       <section id="systems" className="mt-10">
-        <h2 className="text-lg font-bold">여러 기관이 되풀이해 맡기는 시스템</h2>
+        <h2 className="text-lg font-bold">여러 기관이 되풀이해 맡기는 시스템 <HelpTip id="systems" /></h2>
         <p className={NOTE}>
           기관마다 따로 돈을 들여 만드는 시스템은 하나로 만들어 여러 곳에 팔 수 있는 후보입니다. {oldestBid && `${formatDate(oldestBid)} 이후 `}구축·개발 공고에서 기관 3곳 이상이 맡긴 것만 모았습니다.
         </p>

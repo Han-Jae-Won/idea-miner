@@ -7,11 +7,14 @@ import { TOPICS } from "@/lib/classify";
 import type { BidState } from "@/lib/collect-bids";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
+import type { TipId } from "@/lib/help";
 
 export const metadata: Metadata = { title: "외주 공고 · idea-miner" };
 
 const PAGE_SIZE = 30;
 const DEFAULT_WORK = "build"; // 아이디어 찾기에는 새로 만드는 일이 먼저
+
+const WORK_HELP: Record<string, TipId> = { build: "build", maintain: "maintain", plan: "plan" };
 
 type Search = { q?: string; work?: string; topic?: string; status?: string; page?: string };
 
@@ -70,14 +73,14 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
 
   return (
     <Page>
-      <PageTitle title="외주 공고" count={`${count.toLocaleString()}건`}>
+      <PageTitle title="외주 공고" help="bids" count={`${count.toLocaleString()}건`}>
         나라장터에 올라온 소프트웨어 용역입니다. 제목을 누르면 공고 원문이 열립니다.
       </PageTitle>
       <div className="mt-4 space-y-3">
         <SearchForm action="/bids" q={q} placeholder="공고명·기관 검색" hidden={{ work: work === DEFAULT_WORK ? "" : work, topic, status }} />
         <ChipRow label="일 종류">
           {[...Object.keys(WORK_LABEL), "all"].map((w) => (
-            <Chip key={w} href={href(base, { work: w })} on={work === w} count={workCount(w)}>
+            <Chip key={w} href={href(base, { work: w })} on={work === w} count={workCount(w)} help={WORK_HELP[w]}>
               {w === "all" ? "전체" : WORK_LABEL[w as Work]}
             </Chip>
           ))}

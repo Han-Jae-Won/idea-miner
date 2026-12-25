@@ -28,7 +28,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
 
   return (
     <Page>
-      <PageTitle title="저장함" />
+      <PageTitle title="저장함" help="saved" />
       <div className="mt-3">
         <ChipRow label="저장한 종류">
           {keys.map((k, i) => (

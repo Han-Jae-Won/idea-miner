@@ -2,45 +2,51 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import type { TipId } from "@/lib/help";
+import { tip } from "./help-tip";
 
-type Item = { href: string; label: string };
-type Group = { label: string; icon: React.ReactNode; items: Item[] };
+type Item = { href: string; label: string; help: TipId };
+type Group = { label: string; help: TipId; icon: React.ReactNode; items: Item[] };
 
 /** 홈은 컨트롤 센터, 나머지는 공모 신청·앱/웹 제작·자료 3축과 저장함으로 나눈다. 묶음은 모바일은 아래, 넓은 화면은 위에 두고, 묶음 안 화면은 그 아래 작은 탭으로 보여 준다 */
 const GROUPS: Group[] = [
-  { label: "홈", icon: <path d="M4 11l8-7 8 7M6 9v11h12V9" />, items: [{ href: "/", label: "홈" }] },
+  { label: "홈", help: "home", icon: <path d="M4 11l8-7 8 7M6 9v11h12V9" />, items: [{ href: "/", label: "홈", help: "home" }] },
   {
     label: "공모",
+    help: "groupContests",
     icon: <path d="M6 21V4M6 5h12l-3 4 3 4H6" />,
     items: [
-      { href: "/contests", label: "공모" },
-      { href: "/bids", label: "외주" },
+      { href: "/contests", label: "공모", help: "contests" },
+      { href: "/bids", label: "외주", help: "bids" },
     ],
   },
   {
     label: "만들기",
+    help: "groupMake",
     icon: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
     items: [
-      { href: "/topics", label: "주제 뽑기" },
-      { href: "/ideas", label: "아이디어" },
-      { href: "/prompt", label: "AI에게 시킬 말" },
-      { href: "/insights", label: "노려볼 분야" },
-      { href: "/pains", label: "불편 모음" },
+      { href: "/topics", label: "주제 뽑기", help: "topics" },
+      { href: "/ideas", label: "아이디어", help: "ideas" },
+      { href: "/prompt", label: "AI에게 시킬 말", help: "prompt" },
+      { href: "/insights", label: "노려볼 분야", help: "insights" },
+      { href: "/pains", label: "불편 모음", help: "pains" },
     ],
   },
   {
     label: "자료",
+    help: "groupData",
     icon: <path d="M5 6h14M5 12h14M5 18h9" />,
     items: [
-      { href: "/articles", label: "글 찾기" },
-      { href: "/trends", label: "흐름" },
-      { href: "/news", label: "뉴스 실마리" },
+      { href: "/articles", label: "글 찾기", help: "articles" },
+      { href: "/trends", label: "흐름", help: "trends" },
+      { href: "/news", label: "뉴스 실마리", help: "news" },
     ],
   },
   {
     label: "저장함",
+    help: "saved",
     icon: <path d="M6 3h12v18l-6-4-6 4z" />,
-    items: [{ href: "/saved", label: "저장함" }],
+    items: [{ href: "/saved", label: "저장함", help: "saved" }],
   },
 ];
 
@@ -78,12 +84,26 @@ export function TopNav() {
                 key={g.label}
                 href={g.items[0].href}
                 aria-current={on ? "true" : undefined}
+                {...tip(g.help)}
                 className={`inline-flex min-h-11 items-center rounded-lg px-3 whitespace-nowrap ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
               >
                 <LinkPending>{g.label}</LinkPending>
               </Link>
             );
           })}
+          <Link
+            href="/help"
+            aria-label="도움말"
+            aria-current={path === "/help" ? "page" : undefined}
+            {...tip("help")}
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg font-semibold ${path === "/help" ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
+          >
+            <LinkPending>
+              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-current text-[13px] leading-none">
+                ?
+              </span>
+            </LinkPending>
+          </Link>
         </nav>
       </header>
 
@@ -97,6 +117,7 @@ export function TopNav() {
                   key={item.href}
                   href={item.href}
                   aria-current={on ? "page" : undefined}
+                  {...tip(item.help)}
                   className={`-mb-px flex h-12 flex-1 items-center justify-center border-b-2 text-center text-[15px] leading-tight ${on ? "border-accent font-semibold text-foreground" : "border-transparent text-muted"}`}
                 >
                   <LinkPending>{item.label}</LinkPending>

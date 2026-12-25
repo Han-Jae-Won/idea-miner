@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { tip } from "@/components/help-tip";
 import { MODES, toMode, type Mode } from "@/lib/benchmark-prompt";
 
 /** 지금 고른 프롬프트 종류. 주소의 ?mode= 를 따르므로 링크로 바로 열 수 있다 */
@@ -27,6 +28,7 @@ export function ModeTabs() {
           type="button"
           aria-pressed={mode === m}
           onClick={() => pick(m)}
+          {...tip(m)}
           className={`min-h-11 rounded-md text-sm ${mode === m ? "bg-background font-semibold shadow-sm" : "text-muted"}`}
         >
           {MODES[m].label}

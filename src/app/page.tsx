@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Page, PRIMARY, SECONDARY, SearchForm } from "@/components/ui";
+import { HelpTip } from "@/components/help-tip";
+import { LINK, Page, PRIMARY, SECONDARY, SearchForm } from "@/components/ui";
 import { dDayLabel, daysLeft, type ContestRow } from "@/lib/contests";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
@@ -38,18 +39,18 @@ export default async function Home() {
   return (
     <Page>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-bold">아이디어 발굴기</h1>
+        <h1 className="text-[22px] font-bold">아이디어 발굴기 <HelpTip id="home" /></h1>
         {lastRun?.at && <p className="text-sm text-muted">마지막 새로 가져오기 {formatDateTime(lastRun.at)}</p>}
       </div>
       <div className="mt-4">
         <SearchForm action="/articles" q="" placeholder="글 제목·본문 검색" hidden={{}} />
       </div>
 
-      <h2 className="mt-7 text-lg font-bold">오늘 할 일</h2>
+      <h2 className="mt-7 text-lg font-bold">오늘 할 일 <HelpTip id="today" /></h2>
       <div className="mt-3 space-y-3">
         {urgent.length > 0 && (
           <section aria-label="마감 임박 공모" className="rounded-xl border border-line p-4">
-            <h3 className="font-bold">마감 임박 공모</h3>
+            <h3 className="font-bold">마감 임박 공모 <HelpTip id="urgent" /></h3>
             <ul className="mt-2 divide-y divide-line">
               {urgent.map((c) => (
                 <li key={c.id} className="flex items-center gap-3 py-2">
@@ -69,7 +70,7 @@ export default async function Home() {
         {(newContestCount > 0 || newBidCount > 0) && (
           <section aria-label="새 공고" className="flex items-center gap-3 rounded-xl border border-line p-4">
             <div className="min-w-0 flex-1">
-              <h3 className="font-bold">새 공고</h3>
+              <h3 className="font-bold">새 공고 <HelpTip id="fresh" /></h3>
               <p className="mt-1 text-sm text-muted">
                 오늘 새 공모 {newContestCount.toLocaleString()}건 · 외주 {newBidCount.toLocaleString()}건
               </p>
@@ -82,7 +83,7 @@ export default async function Home() {
 
         {ideaCount > 0 && (
           <section aria-label="진행 중 제작" className="rounded-xl border border-line p-4">
-            <h3 className="font-bold">진행 중 제작</h3>
+            <h3 className="font-bold">진행 중 제작 <HelpTip id="making" /></h3>
             <p className="mt-1 text-sm text-muted">적어 둔 아이디어 {ideaCount.toLocaleString()}개</p>
             {ideaRows[0] && <p className="mt-2 line-clamp-2 leading-snug font-medium break-words">{ideaRows[0].body}</p>}
             <Link href={ideaRows[0] ? `/ideas/${ideaRows[0].id}` : "/ideas"} className={`${PRIMARY} mt-3 w-full`}>
@@ -96,7 +97,7 @@ export default async function Home() {
         )}
       </div>
 
-      <h2 className="mt-7 text-lg font-bold">빠른 실행</h2>
+      <h2 className="mt-7 text-lg font-bold">빠른 실행 <HelpTip id="quick" /></h2>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Link href="/contests" className={`${PRIMARY} min-h-14 text-base`}>
           공모 찾기
@@ -111,6 +112,9 @@ export default async function Home() {
           AI에게 시킬 말 만들기
         </Link>
       </div>
+      <Link href="/help" className={`mt-5 inline-flex min-h-11 items-center text-sm ${LINK}`}>
+        처음이거나 낱말이 헷갈리면 도움말 보기 →
+      </Link>
     </Page>
   );
 }

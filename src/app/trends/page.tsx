@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HelpTip } from "@/components/help-tip";
 import { Chip, ChipRow, LINK, NOTE, Page, PageTitle } from "@/components/ui";
 import { KIND_LABEL, PLATFORMS, TOPICS, type Kind } from "@/lib/classify";
 import { connection } from "next/server";
@@ -79,7 +80,7 @@ export default async function TrendsPage() {
 
   return (
     <Page>
-      <PageTitle title="흐름 · 빈틈">제목·태그·본문의 키워드로 자동 분류한 결과입니다 (규칙 기반이라 틀린 분류가 섞여 있습니다).</PageTitle>
+      <PageTitle title="흐름 · 빈틈" help="trends">제목·태그·본문의 키워드로 자동 분류한 결과입니다 (규칙 기반이라 틀린 분류가 섞여 있습니다).</PageTitle>
       <div className="mt-4">
         <ChipRow label="이 화면의 차례">
           <Chip href="#chart">발굴 차트</Chip>
@@ -90,7 +91,7 @@ export default async function TrendsPage() {
       </div>
 
       <section id="chart" className="mt-6">
-        <h2 className="text-lg font-bold">아이디어 발굴 차트</h2>
+        <h2 className="text-lg font-bold">아이디어 발굴 차트 <HelpTip id="chart" /></h2>
         <p className={`mt-1 ${NOTE}`}>
           왼쪽 위로 갈수록 관심은 높은데 만든 사람이 적은 분야입니다. 세로 = 관심도: 같은 달에 올라온 글끼리 비교한 조회수 순위 (0~100, 50이 보통). 서로 눌러 주는 품앗이가 많은 테스터 모집 글은 관심도에서 뺐습니다. 점을 누르면 자세히 볼 수 있습니다.
         </p>
@@ -175,7 +176,7 @@ export default async function TrendsPage() {
       </section>
 
       <section id="share" className="mt-10">
-        <h2 className="text-lg font-bold">사이드프로젝트 분야별 비중</h2>
+        <h2 className="text-lg font-bold">사이드프로젝트 분야별 비중 <HelpTip id="share" /></h2>
         <p className={`mt-1 ${NOTE}`}>
           사이드프로젝트 글 100개 중 몇 개인지: <span className="font-semibold text-blue-600">최근 {RECENT}개월</span> vs{" "}
           <span className="text-muted">이전 {BASE}개월</span>. 한 글이 여러 분야에 들 수 있습니다.
@@ -207,7 +208,7 @@ export default async function TrendsPage() {
       </section>
 
       <section id="gaps" className="mt-10">
-        <h2 className="text-lg font-bold">빈틈 후보: 분야 × 플랫폼 조합</h2>
+        <h2 className="text-lg font-bold">빈틈 후보: 분야 × 플랫폼 조합 <HelpTip id="gaps" /></h2>
         <p className={`mt-1 ${NOTE}`}>숫자 = 사이드프로젝트 글 수. 빈 칸은 아직 아무도 올리지 않은 조합입니다. 칸을 누르면 해당 글 목록.</p>
         <div className="-mx-4 mt-3 overflow-x-auto px-4">
           <table className="text-xs">

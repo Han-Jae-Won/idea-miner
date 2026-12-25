@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { tip } from "@/components/help-tip";
 import { LinkPending } from "@/components/nav";
 import { SubmitButton } from "@/components/submit-button";
 import { Chip, ChipRow, LINK, NOTE, PRIMARY, Page, PageTitle, SECONDARY } from "@/components/ui";
@@ -51,7 +52,7 @@ export default async function TopicsPage({ searchParams }: PageProps<"/topics">)
 
   return (
     <Page>
-      <PageTitle title="주제 뽑기">
+      <PageTitle title="주제 뽑기" help="topics">
         모인 글이 아직 잘 쓰지 않는 방식을 골라 한 줄 주제로 이어 붙입니다. OKKY 글하고만 견주므로, 마음에 드는 주제는 AI 프롬프트로 시중 서비스부터 확인하세요.
       </PageTitle>
       <div className="mt-4">
@@ -92,7 +93,7 @@ export default async function TopicsPage({ searchParams }: PageProps<"/topics">)
             <LinkPending>← 이전</LinkPending>
           </Link>
         )}
-        <Link href={href(topic, n < MAX_DRAW ? n + 1 : 1)} className={`flex-1 ${PRIMARY}`}>
+        <Link href={href(topic, n < MAX_DRAW ? n + 1 : 1)} {...tip("redraw")} className={`flex-1 ${PRIMARY}`}>
           <LinkPending>다시 뽑기</LinkPending>
         </Link>
       </div>
@@ -115,12 +116,12 @@ function Card({ label, line, who, note, keptId, children }: { label: string; lin
         ) : (
           <form action={keepTopic}>
             <input type="hidden" name="body" value={note} />
-            <SubmitButton pendingText="담는 중…" className={SECONDARY}>
+            <SubmitButton pendingText="담는 중…" help="keep" className={SECONDARY}>
               ☆ 노트에 담기
             </SubmitButton>
           </form>
         )}
-        <Link href={`/prompt?q=${encodeURIComponent(note)}`} prefetch={false} className={SECONDARY}>
+        <Link href={`/prompt?q=${encodeURIComponent(note)}`} prefetch={false} {...tip("toPrompt")} className={SECONDARY}>
           <LinkPending>AI 프롬프트</LinkPending>
         </Link>
       </div>

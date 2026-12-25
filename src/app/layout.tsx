@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Balloon } from "@/components/balloon";
 import { BottomNav, TopNav } from "@/components/nav";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TopNav />
         {children}
         <BottomNav />
+        <Balloon />
       </body>
     </html>
   );
