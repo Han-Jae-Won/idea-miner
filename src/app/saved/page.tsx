@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { articleHref } from "@/lib/path";
 
-export const metadata: Metadata = { title: "저장 · idea-miner" };
+export const metadata: Metadata = { title: "저장함 · idea-miner" };
 
 const LIMIT = 1000;
 const TABS = { articles: "글", bids: "외주", contests: "공모전", news: "뉴스" } as const;
@@ -28,7 +28,7 @@ export default async function SavedPage({ searchParams }: PageProps<"/saved">) {
 
   return (
     <Page>
-      <PageTitle title="저장" />
+      <PageTitle title="저장함" />
       <div className="mt-3">
         <ChipRow label="저장한 종류">
           {keys.map((k, i) => (
@@ -60,7 +60,7 @@ async function savedArticles() {
     .limit(LIMIT);
   if (error) throw error;
   const rows = (data ?? []) as unknown as SavedRow[];
-  if (rows.length === 0) return <Empty action={{ href: "/", label: "글 보러 가기" }}>글을 열고 &lsquo;☆ 저장&rsquo;을 누르면 여기에 모입니다.</Empty>;
+  if (rows.length === 0) return <Empty action={{ href: "/articles", label: "글 보러 가기" }}>글을 열고 &lsquo;☆ 저장&rsquo;을 누르면 여기에 모입니다.</Empty>;
   return (
     <ul className={`mt-3 ${LIST}`}>
       {rows.map((r) => (

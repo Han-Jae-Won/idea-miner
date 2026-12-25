@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { CLUE_LABEL, type ClueKind } from "@/lib/news";
 
-export const metadata: Metadata = { title: "뉴스 · idea-miner" };
+export const metadata: Metadata = { title: "뉴스 실마리 · idea-miner" };
 
 const PAGE_SIZE = 20;
 const LIMIT = 1000; // 석 달 치가 수백 건이라 한 번에 읽고 여기서 거른다 (칩의 건수도 같이 계산)
@@ -54,7 +54,7 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
 
   return (
     <Page>
-      <PageTitle title="뉴스" count={`${found.length.toLocaleString()}건`}>
+      <PageTitle title="뉴스 실마리" count={`${found.length.toLocaleString()}건`}>
         정부 정책뉴스에서 아이디어의 실마리가 될 문장을 골랐습니다. 단어로 골라서 엉뚱한 문장이 섞이거나 빠질 수 있습니다.
       </PageTitle>
       <div className="mt-4 space-y-3">

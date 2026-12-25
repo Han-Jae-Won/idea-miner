@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { addIdea } from "./actions";
 
-export const metadata: Metadata = { title: "아이디어 노트 · idea-miner" };
+export const metadata: Metadata = { title: "아이디어 · idea-miner" };
 
 type IdeaRow = { id: number; body: string; created_at: string };
 
@@ -19,7 +19,7 @@ export default async function IdeasPage() {
 
   return (
     <Page>
-      <PageTitle title="아이디어 노트" count={`${rows.length}개`}>
+      <PageTitle title="아이디어" count={`${rows.length}개`}>
         떠오른 아이디어를 적으면 이미 올라온 비슷한 글을 찾아 줍니다.
       </PageTitle>
       <form action={addIdea} className="mt-4 flex flex-col gap-2">

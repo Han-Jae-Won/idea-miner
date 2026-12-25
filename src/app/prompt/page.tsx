@@ -9,7 +9,7 @@ import { PromptBuilder } from "./prompt-builder";
 import { ModeTabs } from "./prompt-mode";
 import { TargetPicker } from "./target-picker";
 
-export const metadata: Metadata = { title: "AI 프롬프트 · idea-miner" };
+export const metadata: Metadata = { title: "AI에게 시킬 말 · idea-miner" };
 
 const QUERY_MAX = 500;
 
@@ -44,12 +44,12 @@ async function findTarget(sp: Record<string, string | string[] | undefined>, q: 
   if (typeof sp.contest === "string") {
     const source = await contestSource(rowId(sp.contest));
     if (!source) notFound();
-    return { source, back: { href: "/contests", label: "공모전" } };
+    return { source, back: { href: "/contests", label: "공모" } };
   }
   if (typeof sp.news === "string") {
     const source = await newsSource(sp.news);
     if (!source) notFound();
-    return { source, back: { href: "/news", label: "뉴스" } };
+    return { source, back: { href: "/news", label: "뉴스 실마리" } };
   }
   if (topic) return { source: await topicSource(topic) };
   if (q) return { source: await ideaSource(q) };
@@ -70,7 +70,7 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
   return (
     <Page>
       {back && <BackLink href={back.href}>{back.label}</BackLink>}
-      <PageTitle title="AI 프롬프트">
+      <PageTitle title="AI에게 시킬 말">
         기존 서비스를 조사하거나 서비스 설계를 맡기는 글을 만듭니다. 여기 모인 비슷한 글과 불편 문장이 함께 들어갑니다. 복사해서 ChatGPT, Claude, Gemini 같은 AI에 붙여 넣으세요.
       </PageTitle>
       <ModeTabs />

@@ -32,14 +32,14 @@ function Linkified({ text }: { text: string }) {
 function backLabel(path: string): string {
   if (path === "/saved") return "저장한 글";
   if (path.startsWith("/pains")) return "불편 모음";
-  if (path.startsWith("/insights")) return "통찰";
+  if (path.startsWith("/insights")) return "노려볼 분야";
   if (path.startsWith("/ideas/")) return "아이디어";
   return "목록";
 }
 
 export default async function ArticlePage({ params, searchParams }: PageProps<"/articles/[id]">) {
   const { id } = await params;
-  const back = safePath((await searchParams).from);
+  const back = safePath((await searchParams).from ?? "/articles");
   const num = Number(id);
   if (!Number.isInteger(num)) notFound();
   const [{ data, error }, saved] = await Promise.all([
@@ -97,22 +97,22 @@ export default async function ArticlePage({ params, searchParams }: PageProps<"/
 
       <section aria-label="분류" className="mt-8 flex flex-wrap gap-2 border-t border-line pt-5 text-[13px]">
         {a.kind && (
-          <Link href={`/?kind=${a.kind}`} className={`${TAG} bg-foreground text-background`}>
+          <Link href={`/articles?kind=${a.kind}`} className={`${TAG} bg-foreground text-background`}>
             {KIND_LABEL[a.kind as Kind] ?? a.kind}
           </Link>
         )}
         {a.topics?.map((t) => (
-          <Link key={t} href={`/?${scope}topic=${encodeURIComponent(t)}`} className={`${TAG} bg-accent-soft text-accent`}>
+          <Link key={t} href={`/articles?${scope}topic=${encodeURIComponent(t)}`} className={`${TAG} bg-accent-soft text-accent`}>
             {t}
           </Link>
         ))}
         {a.platforms?.map((p) => (
-          <Link key={p} href={`/?${scope}platform=${encodeURIComponent(p)}`} className={`${TAG} bg-surface text-soft`}>
+          <Link key={p} href={`/articles?${scope}platform=${encodeURIComponent(p)}`} className={`${TAG} bg-surface text-soft`}>
             {p}
           </Link>
         ))}
         {a.tags.map((t) => (
-          <Link key={t} href={`/?${scope}tag=${encodeURIComponent(t)}`} className={`${TAG} border border-line-strong text-muted`}>
+          <Link key={t} href={`/articles?${scope}tag=${encodeURIComponent(t)}`} className={`${TAG} border border-line-strong text-muted`}>
             #{t}
           </Link>
         ))}

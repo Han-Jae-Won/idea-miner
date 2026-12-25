@@ -12,7 +12,8 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/lib/collect.ts` | Supabase 저장, 증분 수집 로직 |
 | `scripts/backfill.ts` | 전체 백필 (1페이지~마지막 페이지 → 본문), 끊겨도 이어하기 |
 | `src/app/api/cron/collect` | Vercel Cron이 매일 07:00(KST) 호출 → 새 글 수집, 최근 7일 글 조회수 갱신 |
-| `src/app/` | 목록(검색·태그 필터)·상세 화면, 비밀번호 잠금 |
+| `src/app/` | 홈(오늘 할 일·빠른 실행), 비밀번호 잠금 |
+| `src/app/articles` | 글 찾기: 글 목록(검색·분야·플랫폼·태그 필터)과 상세 화면 |
 | `src/lib/classify.ts` | 규칙(키워드) 기반 분류: 글 종류·분야·플랫폼 |
 | `src/app/trends` | 아이디어 발굴 차트(관심도 × 최근 글 수), 월별 추이, 분야별 비중 변화, 분야×플랫폼 빈 칸 |
 | `src/app/insights` | 통찰: 글·불편·외주 공고·공모전·내 노트를 분야로 묶어 노려볼 분야, 만드는 쪽과 맡기는 쪽의 차이, 여러 기관이 되풀이해 맡기는 시스템, 가까운 마감을 보여 줌 (계산은 `src/lib/insights.ts`) |
