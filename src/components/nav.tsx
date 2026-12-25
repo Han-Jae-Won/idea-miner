@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 type Item = { href: string; label: string };
 type Group = { label: string; icon: React.ReactNode; items: Item[] };
 
-/** 홈은 컨트롤 센터, 나머지는 공모 신청·앱/웹 제작·자료 3축과 저장함으로 나눈다 */
+/** 홈은 컨트롤 센터, 나머지는 공모 신청·앱/웹 제작·자료 3축과 저장함으로 나눈다. 묶음은 모바일은 아래, 넓은 화면은 위에 두고, 묶음 안 화면은 그 아래 작은 탭으로 보여 준다 */
 const GROUPS: Group[] = [
   { label: "홈", icon: <path d="M4 11l8-7 8 7M6 9v11h12V9" />, items: [{ href: "/", label: "홈" }] },
   {
@@ -71,41 +71,39 @@ export function TopNav() {
           <Link href="/" className="mr-auto text-base font-bold">
             idea-miner
           </Link>
-          {GROUPS.map((g, i) => (
-            <span key={g.label} className={`flex ${i > 0 ? "ml-1 border-l border-line pl-1" : ""}`}>
-              {g.items.map((item) => {
-                const on = isAt(path, item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={on ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center rounded-lg px-2 py-2 whitespace-nowrap md:px-2.5 ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
-                  >
-                    <LinkPending>{item.label}</LinkPending>
-                  </Link>
-                );
-              })}
-            </span>
-          ))}
+          {GROUPS.map((g) => {
+            const on = g === group;
+            return (
+              <Link
+                key={g.label}
+                href={g.items[0].href}
+                aria-current={on ? "true" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-lg px-3 whitespace-nowrap ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
+              >
+                <LinkPending>{g.label}</LinkPending>
+              </Link>
+            );
+          })}
         </nav>
       </header>
 
       {subTabs && (
-        <nav aria-label={group?.label} className="sticky top-0 z-20 flex border-b border-line bg-background/95 px-2 backdrop-blur sm:hidden">
-          {subTabs.map((item) => {
-            const on = item.href === path;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={on ? "page" : undefined}
-                className={`-mb-px flex h-12 flex-1 items-center justify-center border-b-2 text-[15px] ${on ? "border-accent font-semibold text-foreground" : "border-transparent text-muted"}`}
-              >
-                <LinkPending>{item.label}</LinkPending>
-              </Link>
-            );
-          })}
+        <nav aria-label={group?.label} className="sticky top-0 z-20 border-b border-line bg-background/95 px-2 backdrop-blur sm:top-14">
+          <div className="mx-auto flex w-full max-w-3xl">
+            {subTabs.map((item) => {
+              const on = item.href === path;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={on ? "page" : undefined}
+                  className={`-mb-px flex h-12 flex-1 items-center justify-center border-b-2 text-center text-[15px] leading-tight ${on ? "border-accent font-semibold text-foreground" : "border-transparent text-muted"}`}
+                >
+                  <LinkPending>{item.label}</LinkPending>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
       )}
     </>

@@ -131,7 +131,7 @@ export function IdeaChart({ points, maxCnt, minInterest, recentMonths, fewPosts 
       </div>
 
       <Link
-        href={`/?topic=${encodeURIComponent(active.topic)}`}
+        href={`/articles?topic=${encodeURIComponent(active.topic)}`}
         aria-live="polite"
         className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5"
       >

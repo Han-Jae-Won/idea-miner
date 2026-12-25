@@ -74,7 +74,7 @@ export default async function Home() {
                 오늘 새 공모 {newContestCount.toLocaleString()}건 · 외주 {newBidCount.toLocaleString()}건
               </p>
             </div>
-            <Link href="/contests?sort=new" className={`${SECONDARY} shrink-0`}>
+            <Link href={newContestCount > 0 ? "/contests?sort=new" : "/bids"} className={`${SECONDARY} shrink-0`}>
               보기
             </Link>
           </section>

@@ -103,7 +103,7 @@ export default async function TrendsPage() {
         <ul className="mt-2 divide-y divide-line text-sm">
           {underserved.map((t) => (
             <li key={t.topic}>
-              <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="flex min-h-11 items-center justify-between gap-3 py-2">
+              <Link href={`/articles?topic=${encodeURIComponent(t.topic)}`} className="flex min-h-11 items-center justify-between gap-3 py-2">
                 <span className={`shrink-0 ${LINK}`}>{t.topic}</span>
                 <span className="text-right text-xs text-muted">
                   관심도 {t.interest} · 최근 {RECENT}개월 {t.recentCnt}개{t.few ? " · 글 적음" : ""}
@@ -186,7 +186,7 @@ export default async function TrendsPage() {
         <ul className="mt-3 space-y-2.5">
           {byRecent.map((t) => (
             <li key={t.topic}>
-              <Link href={`/?topic=${encodeURIComponent(t.topic)}`} className="block">
+              <Link href={`/articles?topic=${encodeURIComponent(t.topic)}`} className="block">
                 <div className="flex items-baseline justify-between text-sm">
                   <span>{t.topic}</span>
                   <span className={`text-xs ${t.change >= MOVE ? "font-semibold text-red-600 dark:text-red-400" : t.change <= -MOVE ? "font-semibold text-accent" : "text-muted"}`}>
@@ -230,7 +230,7 @@ export default async function TrendsPage() {
                     return (
                       <td key={p} className="p-0.5">
                         <Link
-                          href={`/?kind=project&topic=${encodeURIComponent(t)}&platform=${encodeURIComponent(p)}`}
+                          href={`/articles?kind=project&topic=${encodeURIComponent(t)}&platform=${encodeURIComponent(p)}`}
                           className={`flex h-8 w-12 items-center justify-center rounded ${heat(n)}`}
                         >
                           {n || ""}

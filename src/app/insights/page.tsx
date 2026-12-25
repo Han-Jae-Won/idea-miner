@@ -290,7 +290,7 @@ export default async function InsightsPage() {
               </div>
               <p className="mt-0.5 text-xs text-muted">
                 {s.budget !== null && `예산 중간값 ${formatWon(s.budget)} · `}
-                <Link href={`/?q=${encodeURIComponent(s.q)}`} className={LINK}>
+                <Link href={`/articles?q=${encodeURIComponent(s.q)}`} className={LINK}>
                   &lsquo;{s.q}&rsquo;가 나오는 글 {s.made}개
                 </Link>
                 {" · "}
@@ -406,7 +406,7 @@ function TopicCard({ t }: { t: TopicInsight }) {
         )}
       </dl>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <Link href={`/?topic=${topic}`} className={LINK}>
+        <Link href={`/articles?topic=${topic}`} className={LINK}>
           글 보기
         </Link>
         {t.painPosts.length > 0 && (
@@ -437,7 +437,7 @@ function SignalCell({ t, s }: { t: TopicInsight; s: Signal }) {
   const topic = encodeURIComponent(t.topic);
   const cell: Record<Signal, { text: string; href?: string }> = {
     interest: { text: t.interest === null ? "–" : `${t.interest}${t.few ? "*" : ""}` },
-    room: { text: `${t.posts}개`, href: `/?topic=${topic}` },
+    room: { text: `${t.posts}개`, href: `/articles?topic=${topic}` },
     pain: { text: `${Math.round(t.painRate)}%`, href: t.painPosts.length ? `/pains?topic=${topic}` : undefined },
     bid: { text: `${t.bids.length}건`, href: t.bids.length ? `/bids?topic=${topic}` : undefined },
     contest: { text: `${t.contests.length}건`, href: t.contests.length ? "/contests?interest=dev_ai_startup" : undefined },
