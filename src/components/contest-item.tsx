@@ -2,6 +2,7 @@ import { saveContest, unsaveContest } from "@/app/saved/actions";
 import { INTEREST_LABEL, SOURCE_LABEL, safeUrl, type Interest, type MergedContest, type Source } from "@/lib/contests";
 import { DeadlineBadge } from "./deadline-badge";
 import { ItemActions } from "./item-actions";
+import { ItemStatusMemo } from "./item-status-memo";
 import { ROW } from "./ui";
 
 /** 공모전 한 건: 누르면 원문, 아래에 버튼 */
@@ -54,6 +55,7 @@ export function ContestItem({ contest: c, saved }: { contest: MergedContest; sav
           // 프롬프트는 서비스를 기획하는 글이라 영상·네이밍 공모전에는 맞지 않는다
           promptHref={c.interests.includes("dev_ai_startup") ? `/prompt?contest=${c.id}` : undefined}
         />
+        <ItemStatusMemo kind="contest" id={c.id} title={c.title} href={`/contests?q=${encodeURIComponent(c.title)}`} />
       </div>
     </li>
   );

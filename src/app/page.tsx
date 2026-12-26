@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContinueSection } from "@/components/continue-section";
 import { DeadlineBadge } from "@/components/deadline-badge";
 import { Guide } from "@/components/guide";
 import { HelpTip } from "@/components/help-tip";
@@ -7,10 +8,11 @@ import { LINK, Page, PRIMARY, SECONDARY, SearchForm } from "@/components/ui";
 import { daysLeft, type ContestRow } from "@/lib/contests";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { HOME_QUICK_LINKS } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "idea-miner" };
 
-/** 홈 = Linear 스타일 컨트롤 센터: 통합 검색, 핵심 카드 3개, 빠른 실행 버튼만 둔다 */
+/** 홈 = Linear 스타일 컨트롤 센터: 통합 검색, 핵심 카드 3개, 이어서 보기, 빠른 실행 버튼 */
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
@@ -98,23 +100,18 @@ export default async function Home() {
         </Link>
       </section>
 
+      <ContinueSection />
+
       {/* 빠른 실행 버튼 */}
       <h2 className="mt-7 text-lg font-bold">
         바로 가기 <HelpTip id="quick" />
       </h2>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <Link href="/contests" className={`${PRIMARY} min-h-14 text-base`}>
-          공모 찾기
-        </Link>
-        <Link href="/bids" className={`${SECONDARY} min-h-14 text-base`}>
-          외주 공고
-        </Link>
-        <Link href="/topics" className={`${SECONDARY} min-h-14 text-base`}>
-          아이디어 뽑기
-        </Link>
-        <Link href="/prompt?mode=design" className={`${SECONDARY} min-h-14 text-base`}>
-          AI에게 시킬 말
-        </Link>
+        {HOME_QUICK_LINKS.map((item, idx) => (
+          <Link key={item.href} href={item.href} className={`${idx === 0 ? PRIMARY : SECONDARY} min-h-14 text-base`}>
+            {item.label}
+          </Link>
+        ))}
       </div>
       <Link href="/help" className={`mt-5 inline-flex min-h-11 items-center text-sm ${LINK}`}>
         모르는 게 있으면 도움말 보기 →

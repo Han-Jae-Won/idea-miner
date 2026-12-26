@@ -5,6 +5,7 @@ import { TOPICS } from "@/lib/classify";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { articleHref } from "@/lib/path";
+import { PainBoard } from "./pain-board";
 
 export const metadata: Metadata = { title: "불편 모음 · idea-miner" };
 
@@ -71,6 +72,7 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
           {topic} 분야로 AI에게 시킬 말 만들기 →
         </Link>
       )}
+      <PainBoard notes={rows.flatMap((r) => r.pains.map((text) => ({ id: r.id, title: r.title, text })))} />
       <ul className={`mt-2 ${LIST}`}>
         {rows.map((r) => (
           <li key={r.id}>
@@ -90,11 +92,21 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
               <Link href={painToIdeaHref(r)} className={`${SECONDARY} min-h-10 px-3 text-[13px]`}>
                 아이디어로 옮기기
               </Link>
+              <Link
+                href={`/prompt?mode=design&q=${encodeURIComponent(`[${r.title}] ${r.pains.join(" ")}`.slice(0, 480))}`}
+                className={`${SECONDARY} min-h-10 px-3 text-[13px]`}
+              >
+                프롬프트로 다듬기
+              </Link>
             </div>
           </li>
         ))}
       </ul>
-      {rows.length === 0 && <Empty>아직 모은 문장이 없습니다.</Empty>}
+      {rows.length === 0 && (
+        <Empty example="누가(직장인) · 언제(교대근무표 바뀔 때) · 어디서(단톡방) · 무엇을(일정 확인) · 왜(헷갈려서) 불편한지 적어 둔 글이 모입니다.">
+          아직 모은 문장이 없습니다.
+        </Empty>
+      )}
       <Pager page={page} lastPage={lastPage} href={(n) => href(topic, n)} />
     </Page>
   );

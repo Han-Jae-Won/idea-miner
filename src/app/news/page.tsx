@@ -76,9 +76,17 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
           <NewsItem key={n.id} news={n} saved={n.saved} />
         ))}
       </ul>
-      {rows.length === 0 && (
+      {rows.length === 0 && !run && !savedOnly && (
+        <div className="mt-4 rounded-xl border border-line bg-surface/50 p-5 text-center text-sm leading-relaxed">
+          <p className="font-bold">뉴스 실마리를 준비 중입니다</p>
+          <p className="mt-1 text-muted">
+            정책브리핑 API 활용신청과 DB 마이그레이션(<code>0008_news.sql</code>) 및 첫 수집이 끝나면 이곳에 자동으로 뉴스가 나타납니다.
+          </p>
+        </div>
+      )}
+      {rows.length === 0 && (run || savedOnly) && (
         <Empty action={q || topic || clue || savedOnly ? { href: "/news", label: "조건 지우기" } : undefined}>
-          {savedOnly ? "관심 표시한 뉴스가 없습니다." : run ? "조건에 맞는 뉴스가 없습니다." : "아직 수집한 뉴스가 없습니다."}
+          {savedOnly ? "관심 표시한 뉴스가 없습니다." : "조건에 맞는 뉴스가 없습니다."}
         </Empty>
       )}
       <Pager page={page} lastPage={lastPage} href={(n) => href(base, { page: String(n) })} />

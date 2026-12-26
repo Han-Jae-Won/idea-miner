@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import type { TipId } from "@/lib/help";
 import { tip } from "./help-tip";
+import { CommandPalette } from "./command-palette";
 
 type Item = { href: string; label: string; help: TipId };
 type Group = { label: string; help: TipId; icon: React.ReactNode; items: Item[] };
@@ -91,6 +92,7 @@ export function TopNav() {
               </Link>
             );
           })}
+          <CommandPalette />
           <Link
             href="/help"
             aria-label="도움말"
