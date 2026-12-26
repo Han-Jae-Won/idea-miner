@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BackLink, Page, PageTitle } from "@/components/ui";
+import { CopyTextButton } from "@/components/copy-text-button";
+import { BackLink, Page, PageTitle, SECONDARY } from "@/components/ui";
 import { TOPICS } from "@/lib/classify";
 import type { PromptSource } from "@/lib/benchmark-prompt";
 import { db } from "@/lib/db";
+import { PROMPT_PRESETS } from "@/lib/prompt-presets";
 import { bidSource, contestSource, ideaSource, newsSource, postSource, topicSource } from "@/lib/prompt-source";
 import { PromptBuilder } from "./prompt-builder";
 import { ModeTabs } from "./prompt-mode";
@@ -89,6 +91,34 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
           </details>
         </>
       )}
+
+      <section className="mt-10 border-t border-line pt-6">
+        <h2 className="text-lg font-bold">바로 복사하는 프롬프트 모음</h2>
+        <p className="mt-1 text-sm text-muted">버튼을 한 번 눌러 가져다 쓰고, 아래에 내 아이디어나 자료를 붙여 넣으세요.</p>
+        <ul className="mt-3 space-y-3">
+          {PROMPT_PRESETS.map((p) => (
+            <li key={p.id} className="rounded-xl border border-line p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <span className="text-xs font-semibold text-accent">{p.category}</span>
+                  <h3 className="mt-0.5 font-semibold">{p.title}</h3>
+                  <p className="mt-1 text-sm text-muted">{p.summary}</p>
+                </div>
+              </div>
+              <p className="mt-2 rounded-lg bg-surface px-3 py-2 text-xs leading-relaxed text-soft">{p.body}</p>
+              <div className="mt-3">
+                <CopyTextButton
+                  text={p.body}
+                  label="복사하기"
+                  copiedLabel="복사됨"
+                  notice="복사했습니다. AI 대화창에 붙여 넣으세요."
+                  className={`${SECONDARY} min-h-10 px-3 text-[13px]`}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </Page>
   );
 }

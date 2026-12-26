@@ -1,14 +1,8 @@
 import { saveContest, unsaveContest } from "@/app/saved/actions";
-import { INTEREST_LABEL, SOURCE_LABEL, dDayLabel, safeUrl, type Interest, type MergedContest, type Source } from "@/lib/contests";
+import { INTEREST_LABEL, SOURCE_LABEL, safeUrl, type Interest, type MergedContest, type Source } from "@/lib/contests";
+import { DeadlineBadge } from "./deadline-badge";
 import { ItemActions } from "./item-actions";
 import { ROW } from "./ui";
-
-function dDayColor(d: number | null): string {
-  if (d === null || d < 0) return "text-muted";
-  if (d <= 3) return "text-red-600 dark:text-red-400";
-  if (d <= 7) return "text-amber-700 dark:text-amber-400";
-  return "text-muted";
-}
 
 /** 공모전 한 건: 누르면 원문, 아래에 버튼 */
 export function ContestItem({ contest: c, saved }: { contest: MergedContest; saved: boolean }) {
@@ -16,7 +10,9 @@ export function ContestItem({ contest: c, saved }: { contest: MergedContest; sav
     <li>
       <a href={safeUrl(c.url)} target="_blank" rel="noopener noreferrer" className={ROW}>
         <span className="flex gap-3">
-          <span className={`w-16 shrink-0 pt-0.5 text-sm font-semibold tabular-nums ${dDayColor(c.d_day)}`}>{dDayLabel(c.d_day)}</span>
+          <span className="w-28 shrink-0 pt-0.5">
+            <DeadlineBadge dDay={c.d_day} />
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block font-medium leading-snug break-words">{c.title}</span>
             <span className="mt-1 block text-xs text-muted">

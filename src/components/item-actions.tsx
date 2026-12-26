@@ -34,8 +34,8 @@ export function ItemActions({
         {ids.map((id) => (
           <input key={id} type="hidden" name="id" value={id} />
         ))}
-        <SubmitButton pendingText={saved ? "취소 중…" : "저장 중…"} pressed={saved} help="save" className={saved ? SAVED : PLAIN}>
-          {saved ? "★ 저장됨" : "☆ 저장"}
+        <SubmitButton pendingText={saved ? "취소 중…" : "표시 중…"} pressed={saved} help="save" className={saved ? SAVED : PLAIN}>
+          {saved ? "★ 관심됨" : "☆ 관심"}
         </SubmitButton>
       </form>
       {copyUrl && <CopyLinkButton url={copyUrl} className={PLAIN} />}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Chip, ChipRow, Empty, LINK, LIST, Page, PageTitle, Pager, ROW } from "@/components/ui";
+import { Chip, ChipRow, Empty, LINK, LIST, Page, PageTitle, Pager, ROW, SECONDARY } from "@/components/ui";
 import { TOPICS } from "@/lib/classify";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
@@ -18,6 +18,11 @@ function href(topic: string, page = 1): string {
   if (page > 1) p.set("page", String(page));
   const s = p.toString();
   return s ? `/pains?${s}` : "/pains";
+}
+
+function painToIdeaHref(r: PainRow): string {
+  const draft = `[${r.title}]\n${r.pains.join("\n")}`;
+  return `/ideas?draft=${encodeURIComponent(draft.slice(0, 1800))}`;
 }
 
 export default async function PainsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -81,6 +86,11 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
                 {r.topics.length > 0 && ` · ${r.topics.join(" · ")}`}
               </p>
             </Link>
+            <div className="flex flex-wrap gap-2 pb-3.5">
+              <Link href={painToIdeaHref(r)} className={`${SECONDARY} min-h-10 px-3 text-[13px]`}>
+                아이디어로 옮기기
+              </Link>
+            </div>
           </li>
         ))}
       </ul>

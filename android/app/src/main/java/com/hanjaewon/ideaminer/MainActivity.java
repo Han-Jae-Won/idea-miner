@@ -152,7 +152,8 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public void copy(String text) {
-            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("idea-miner", text));
+            runOnUiThread(() -> getSystemService(ClipboardManager.class)
+                    .setPrimaryClip(ClipData.newPlainText("idea-miner", text)));
         }
     }
 }

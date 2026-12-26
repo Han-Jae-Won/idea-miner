@@ -16,6 +16,7 @@ import {
 } from "@/lib/contests";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { ContestPlanner } from "./contest-planner";
 
 export const metadata: Metadata = { title: "공모 · idea-miner" };
 
@@ -49,7 +50,7 @@ export default async function ContestsPage({
   const page = Math.max(1, Math.floor(Number(one(sp.page))) || 1);
 
   // 접수 중인 공모전은 수백 건이라 한 번에 읽고 여기서 거른다 (칩에 붙는 건수도 같이 계산)
-  const [open, last, saved] = await Promise.all([
+  const [open, last, saved, ideaList] = await Promise.all([
     db()
       .from("contests_open")
       .select("id,source,title,host,interests,target,start_date,end_date,url,first_seen_at,d_day,prize_first,prize_total")
@@ -58,10 +59,15 @@ export default async function ContestsPage({
       .limit(1000),
     db().from("contest_crawl_runs").select("started_at").order("id", { ascending: false }).limit(1).maybeSingle(),
     db().from("saved_contests").select("contest_id").order("created_at", { ascending: false }).limit(1000),
+    db().from("ideas").select("id,body").order("created_at", { ascending: false }).limit(100),
   ]);
   if (open.error) throw open.error;
   if (saved.error) throw saved.error;
   const savedIds = new Set((saved.data as { contest_id: number }[]).map((r) => r.contest_id));
+  const ideas = ((ideaList.error ? [] : ideaList.data) ?? []).map((i: { id: number; body: string }) => ({
+    id: i.id,
+    title: i.body.split("\n")[0].slice(0, 60),
+  }));
 
   const all = mergeContests((open.data ?? []) as ContestRow[]);
   const inSource = (c: MergedContest, s: Source) => c.source === s || c.others.some((o) => o.source === s);
@@ -88,6 +94,7 @@ export default async function ContestsPage({
       <PageTitle title="공모" guide="contests" count={filtered ? `${found.length.toLocaleString()}건 (접수 중 ${all.length.toLocaleString()}건)` : `접수 중 ${all.length.toLocaleString()}건`}>
         {target && target !== "open" ? "자격 제한이 없는 공모전도 함께 나옵니다." : undefined}
       </PageTitle>
+      <ContestPlanner ideas={ideas} />
       <div className="mt-4 space-y-3">
         <SearchForm action="/contests" q={q} placeholder="제목·주최 검색" hidden={{ interest, target, source, sort }} />
         <ChipRow label="분야">

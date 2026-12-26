@@ -1,0 +1,38 @@
+name: web-ci
+
+# PR을 합치기 전에 lint, 단위 테스트, Next.js 프로덕션 빌드를 자동 점검한다.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore:
+      - "android/**"
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 패키지 설치
+        run: npm ci
+      - name: 린트 검사
+        run: npm run lint
+      - name: 단위 테스트
+        run: npm test
+      - name: 빌드 검사
+        run: npm run build
