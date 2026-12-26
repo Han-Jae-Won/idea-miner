@@ -1,37 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { DeadlineBadge } from "@/components/deadline-badge";
-import { DANGER, Empty, FIELD, LINK, LIST, PRIMARY, SECONDARY } from "@/components/ui";
+import { DANGER, Empty, FIELD, LINK, LIST, PRIMARY, SMALL, SMALL_ON } from "@/components/ui";
+import { newId } from "@/lib/browser-store";
 import { daysLeft, safeUrl } from "@/lib/contests";
+import { kstToday } from "@/lib/format";
 import {
-  loadContestHistory,
-  loadContestSchedule,
-  saveContestHistory,
-  saveContestSchedule,
+  historyStore,
+  scheduleStore,
   sortScheduleByDeadline,
   type ContestHistoryItem,
   type ContestScheduleItem,
 } from "@/lib/local-store";
+import { ApplicationBoard, type Starred } from "./application-board";
 
 export type IdeaOption = { id: number; title: string };
 
-const subscribeNoop = () => () => {};
+export function ContestPlanner({ ideas, starred }: { ideas: IdeaOption[]; starred: Starred[] }) {
+  const [openTab, setOpenTab] = useState<"none" | "board" | "schedule" | "history">("none");
 
-function newId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-}
-
-export function ContestPlanner({ ideas }: { ideas: IdeaOption[] }) {
-  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  const [openTab, setOpenTab] = useState<"none" | "schedule" | "history">("none");
-
-  const [scheduleState, setScheduleState] = useState<ContestScheduleItem[] | null>(null);
-  const [historyState, setHistoryState] = useState<ContestHistoryItem[] | null>(null);
-
-  const schedules = sortScheduleByDeadline(scheduleState ?? (mounted ? loadContestSchedule() : []));
-  const histories = historyState ?? (mounted ? loadContestHistory() : []);
+  const schedules = sortScheduleByDeadline(scheduleStore.useValue() ?? []);
+  const histories = historyStore.useValue() ?? [];
 
   // 공모 일정 입력 칸
   const [sTitle, setSTitle] = useState("");
@@ -62,8 +53,7 @@ export function ContestPlanner({ ideas }: { ideas: IdeaOption[] }) {
         ideaTitle: idea ? idea.title : "",
       },
     ];
-    saveContestSchedule(next);
-    setScheduleState(next);
+    scheduleStore.set(next);
     setSTitle("");
     setSDeadline("");
     setSUrl("");
@@ -72,15 +62,13 @@ export function ContestPlanner({ ideas }: { ideas: IdeaOption[] }) {
 
   const removeSchedule = (id: string) => {
     const next = schedules.filter((x) => x.id !== id);
-    saveContestSchedule(next);
-    setScheduleState(next);
+    scheduleStore.set(next);
   };
 
   const addHistory = (e: React.FormEvent) => {
     e.preventDefault();
     if (!hName.trim()) return;
     const idea = ideas.find((i) => String(i.id) === hIdeaId);
-    const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
     const next: ContestHistoryItem[] = [
       {
         id: newId(),
@@ -90,12 +78,11 @@ export function ContestPlanner({ ideas }: { ideas: IdeaOption[] }) {
         nextChange: hNext.trim(),
         ideaId: idea ? String(idea.id) : "",
         ideaTitle: idea ? idea.title : "",
-        appliedAt: today,
+        appliedAt: kstToday(),
       },
       ...histories,
     ];
-    saveContestHistory(next);
-    setHistoryState(next);
+    historyStore.set(next);
     setHName("");
     setHResult("제출 완료");
     setHFeedback("");
@@ -105,8 +92,7 @@ export function ContestPlanner({ ideas }: { ideas: IdeaOption[] }) {
 
   const removeHistory = (id: string) => {
     const next = histories.filter((x) => x.id !== id);
-    saveContestHistory(next);
-    setHistoryState(next);
+    historyStore.set(next);
   };
 
   const now = new Date();
@@ -121,19 +107,29 @@ export function ContestPlanner({ ideas }: { ideas: IdeaOption[] }) {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
+          aria-expanded={openTab === "board"}
+          onClick={() => setOpenTab((t) => (t === "board" ? "none" : "board"))}
+          className={openTab === "board" ? SMALL_ON : SMALL}
+        >
+          신청 현황판
+        </button>
+        <button
+          type="button"
           onClick={() => setOpenTab((t) => (t === "schedule" ? "none" : "schedule"))}
-          className={openTab === "schedule" ? `${PRIMARY} min-h-10 px-3 text-[13px]` : `${SECONDARY} min-h-10 px-3 text-[13px]`}
+          className={openTab === "schedule" ? SMALL_ON : SMALL}
         >
           내 공모 일정 ({schedules.length})
         </button>
         <button
           type="button"
           onClick={() => setOpenTab((t) => (t === "history" ? "none" : "history"))}
-          className={openTab === "history" ? `${PRIMARY} min-h-10 px-3 text-[13px]` : `${SECONDARY} min-h-10 px-3 text-[13px]`}
+          className={openTab === "history" ? SMALL_ON : SMALL}
         >
           신청 기록 ({histories.length})
         </button>
       </div>
+
+      {openTab === "board" && <ApplicationBoard starred={starred} />}
 
       {openTab === "schedule" && (
         <div className="mt-4 space-y-4 border-t border-line pt-4">
@@ -185,7 +181,7 @@ export function ContestPlanner({ ideas }: { ideas: IdeaOption[] }) {
                   <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <DeadlineBadge dDay={dDay} compact />
+                        <DeadlineBadge dDay={dDay} />
                         <span className="font-semibold break-words">{item.title}</span>
                       </div>
                       <p className="mt-1 text-xs text-muted">

@@ -12,6 +12,11 @@ export const BUTTON = "inline-flex min-h-12 items-center justify-center rounded-
 export const PRIMARY = `${BUTTON} bg-accent-strong text-white disabled:opacity-60`;
 export const SECONDARY = `${BUTTON} border border-line-strong hover:bg-surface`;
 export const DANGER = `${BUTTON} border border-red-300 text-red-600 dark:border-red-900 dark:text-red-400`;
+/** 목록과 카드 안에 여러 개 놓는 작은 버튼 */
+const SMALL_BASE = "inline-flex min-h-10 items-center justify-center rounded-lg border px-2.5 text-[13px] font-medium whitespace-nowrap disabled:opacity-60";
+export const SMALL = `${SMALL_BASE} border-line-strong text-soft hover:bg-surface`;
+export const SMALL_ON = `${SMALL_BASE} border-accent bg-accent-soft text-accent`;
+export const SMALL_STAR = `${SMALL_BASE} border-amber-300 text-amber-700 dark:border-amber-900 dark:text-amber-400`;
 export const LINK = "font-semibold text-accent";
 export const LIST = "divide-y divide-line";
 /** 목록 한 줄. 넓은 화면에서 마우스를 올리면 누를 수 있다는 것이 보인다 */

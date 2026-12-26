@@ -7,11 +7,12 @@ import { usePromptMode } from "./prompt-mode";
 export function TargetPicker({ q, topic, topics, maxLength }: { q: string; topic: string; topics: string[]; maxLength: number }) {
   const mode = usePromptMode();
   const design = mode === "design";
-  const suffix = design ? "&mode=design" : "";
+  const apply = mode === "apply";
+  const suffix = mode === "research" ? "" : `&mode=${mode}`;
   return (
     <>
       <form action="/prompt" className="mt-3 flex flex-col gap-2">
-        {design && <input type="hidden" name="mode" value="design" />}
+        {mode !== "research" && <input type="hidden" name="mode" value={mode} />}
         <textarea
           key={q}
           name="q"
@@ -26,6 +27,7 @@ export function TargetPicker({ q, topic, topics, maxLength }: { q: string; topic
         <button className={SECONDARY}>{design ? "이 주제로 만들기" : "이 아이디어로 만들기"}</button>
       </form>
       {design && <p className={`mt-2 ${NOTE}`}>다음 화면에서 아이디어와 꼭 있어야 할 것도 적을 수 있습니다.</p>}
+      {apply && <p className={`mt-2 ${NOTE}`}>공모전이나 외주 공고에 낼 글이라면, 그 목록에서 ‘신청 글 쓰기’를 누르면 공고 내용이 함께 들어갑니다.</p>}
       <p className="mt-4 text-sm text-muted">{design ? "주제가" : "아이디어가"} 아직 없으면 분야를 고르세요.</p>
       <div className="mt-2">
         <ChipRow label="분야" wrap>

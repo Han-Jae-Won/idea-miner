@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { HelpTip, TermTip } from "@/components/help-tip";
 import { IdeaCandidateCard } from "@/components/idea-candidate-card";
+import { SendButtons } from "@/components/send-buttons";
 import { Chip, ChipRow, LINK, LIST, NOTE as NOTE_TEXT, Page, PageTitle, ROW } from "@/components/ui";
 import { formatWon } from "@/lib/bids";
 import { classify } from "@/lib/classify";
@@ -33,6 +34,8 @@ import {
   type TrendRow,
 } from "@/lib/insights";
 import { articleHref } from "@/lib/path";
+import { itemHref, itemKey } from "@/lib/item-ref";
+import { to } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "노려볼 분야 · idea-miner" };
 
@@ -303,6 +306,14 @@ export default async function InsightsPage() {
                 </Link>
               </p>
               {s.example && <p className="mt-1 truncate text-xs text-muted">예: {s.example.title}</p>}
+              <div className="mt-2">
+                <SendButtons
+                  id={`system:${s.name}`}
+                  text={`${s.name} 시스템 살펴보기`}
+                  href={to("bids", { status: "all", q: s.q })}
+                  promptHref={to("prompt", { mode: "design", q: `${s.name} 시스템. 공공기관 ${s.orgs}곳이 따로 맡긴 일이라, 하나로 만들어 여러 곳에 팔고 싶다.` })}
+                />
+              </div>
             </li>
           ))}
           {systems.length === 0 && <li className="py-3 text-sm text-muted">아직 똑같이 맡기는 일이 보이지 않습니다.</li>}
@@ -323,6 +334,9 @@ export default async function InsightsPage() {
                   {d.prize && ` · 상금 ${d.prize}`}
                 </span>
               </a>
+              <div className="pb-3">
+                <SendButtons id={itemKey(d.type, d.key.slice(1))} text={d.title} href={itemHref(d.type, d.title)} promptHref={to("prompt", { [d.type]: d.key.slice(1) })} />
+              </div>
             </li>
           ))}
           {soon.length === 0 && <li className="py-3 text-sm text-muted">마감이 정해진 항목이 없습니다.</li>}
@@ -349,13 +363,21 @@ export default async function InsightsPage() {
                     {m.kind} · {m.topics.length ? m.topics.map((name) => signalText(name, byTopic.get(name))).join(" / ") : "분야를 알 수 없음"}
                   </span>
                 </Link>
+                <div className="pb-3">
+                  <SendButtons
+                    id={`mine:${m.key}`}
+                    text={m.text.split("\n")[0]}
+                    href={m.href}
+                    promptHref={m.key.startsWith("i") ? to("prompt", { idea: m.key.slice(1), mode: "design" }) : to("prompt", { article: m.key.slice(1) })}
+                  />
+                </div>
               </li>
             ))}
           </ul>
         ) : (
           <p className="mt-2 text-sm leading-relaxed text-muted">
             <Link href="/ideas" className={LINK}>
-              아이디어 노트
+              아이디어
             </Link>
             를 적거나 글을 저장하면, 그 분야에 파란 칸이 무엇인지 여기에 나옵니다.
           </p>
@@ -439,6 +461,9 @@ function TopicCard({ t }: { t: TopicInsight }) {
           아이디어로 옮기기 →
         </Link>
       </p>
+      <div className="mt-3">
+        <SendButtons id={`topic:${t.topic}`} text={`${t.topic} 분야 살펴보기`} href={to("insights") + "#best"} promptHref={to("prompt", { topic: t.topic })} />
+      </div>
     </li>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CopyTextButton } from "@/components/copy-text-button";
+import { ExampleCards } from "@/components/example-cards";
 import { BackLink, Page, PageTitle, SECONDARY } from "@/components/ui";
 import { TOPICS } from "@/lib/classify";
 import type { PromptSource } from "@/lib/benchmark-prompt";
@@ -9,6 +10,7 @@ import { PROMPT_PRESETS } from "@/lib/prompt-presets";
 import { bidSource, contestSource, ideaSource, newsSource, postSource, topicSource } from "@/lib/prompt-source";
 import { PromptBuilder } from "./prompt-builder";
 import { ModeTabs } from "./prompt-mode";
+import { SavedPrompts } from "./saved-prompts";
 import { TargetPicker } from "./target-picker";
 
 export const metadata: Metadata = { title: "AI에게 시킬 말 · idea-miner" };
@@ -23,7 +25,7 @@ function rowId(value: string): number {
   return id;
 }
 
-/** 주소에 따라 무엇에 대한 프롬프트인지 정한다: ?idea=노트번호, ?article=글번호, ?bid=공고번호, ?contest=공모전번호, ?news=뉴스번호, ?topic=분야, ?q=직접 적은 아이디어. ?mode=design 을 붙이면 설계 프롬프트로 연다 */
+/** 주소에 따라 무엇에 대한 프롬프트인지 정한다: ?idea=노트번호, ?article=글번호, ?bid=공고번호, ?contest=공모전번호, ?news=뉴스번호, ?topic=분야, ?q=직접 적은 아이디어. ?mode=design 은 설계, ?mode=apply 는 신청 글 프롬프트로 연다 */
 async function findTarget(sp: Record<string, string | string[] | undefined>, q: string, topic: string): Promise<Target | null> {
   if (typeof sp.idea === "string") {
     const id = rowId(sp.idea);
@@ -77,7 +79,12 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
       </PageTitle>
       <ModeTabs />
 
-      {!source && picker}
+      {!source && (
+        <>
+          {picker}
+          <ExampleCards />
+        </>
+      )}
       {source && (
         <>
           <section className="mt-4 rounded-lg bg-surface px-3 py-2.5">
@@ -91,6 +98,8 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
           </details>
         </>
       )}
+
+      <SavedPrompts />
 
       <section className="mt-10 border-t border-line pt-6">
         <h2 className="text-lg font-bold">바로 복사하는 프롬프트 모음</h2>

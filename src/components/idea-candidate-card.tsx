@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { DANGER, FIELD, LINK, PRIMARY } from "@/components/ui";
+import { asList, createStore, newId } from "@/lib/browser-store";
+import { kstToday } from "@/lib/format";
+import { to } from "@/lib/routes";
+import { SendButtons } from "./send-buttons";
 
 type Candidate = {
   id: string;
@@ -13,31 +17,11 @@ type Candidate = {
   createdAt: string;
 };
 
-const KEY = "idea-miner:candidates:v1";
-const subscribeNoop = () => () => {};
-
-function readAll(): Candidate[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Candidate[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeAll(items: Candidate[]) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(items));
-  } catch {}
-}
+const store = createStore("idea-miner:candidates:v1", asList<Candidate>);
 
 /** 통찰 하나 + 불편 하나를 골라 누구의 어떤 불편을 어떻게 풀지 적는 아이디어 후보 카드 */
 export function IdeaCandidateCard({ topics, pains }: { topics: string[]; pains: string[] }) {
-  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  const [local, setLocal] = useState<Candidate[] | null>(null);
-  const items = local ?? (mounted ? readAll() : []);
+  const items = store.useValue() ?? [];
 
   const [topic, setTopic] = useState(topics[0] ?? "");
   const [pain, setPain] = useState(pains[0] ?? "");
@@ -49,25 +33,23 @@ export function IdeaCandidateCard({ topics, pains }: { topics: string[]; pains: 
     if (!topic && !pain && !solution.trim()) return;
     const next: Candidate[] = [
       {
-        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        id: newId(),
         topic: topic.trim() || "자유 주제",
         pain: pain.trim(),
         who: who.trim(),
         solution: solution.trim(),
-        createdAt: new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10),
+        createdAt: kstToday(),
       },
       ...items,
     ];
-    writeAll(next);
-    setLocal(next);
+    store.set(next);
     setWho("");
     setSolution("");
   };
 
   const remove = (id: string) => {
     const next = items.filter((c) => c.id !== id);
-    writeAll(next);
-    setLocal(next);
+    store.set(next);
   };
 
   return (
@@ -75,8 +57,8 @@ export function IdeaCandidateCard({ topics, pains }: { topics: string[]; pains: 
       <h2 className="text-lg font-bold">아이디어 후보 카드 ({items.length})</h2>
       <p className="mt-1 text-sm text-muted">노려볼 분야 하나와 불편 하나를 골라 누구의 불편을 어떻게 풀지 적어 두세요.</p>
 
-      <form onSubmit={add} className="mt-3 grid gap-2 sm:grid-cols-2">
-        <select value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="통찰 분야" className={FIELD}>
+      <form onSubmit={add} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <select value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="통찰 분야" className={`w-full min-w-0 ${FIELD}`}>
           <option value="">분야 선택</option>
           {topics.map((t) => (
             <option key={t} value={t}>
@@ -84,7 +66,7 @@ export function IdeaCandidateCard({ topics, pains }: { topics: string[]; pains: 
             </option>
           ))}
         </select>
-        <select value={pain} onChange={(e) => setPain(e.target.value)} aria-label="불편 문장" className={FIELD}>
+        <select value={pain} onChange={(e) => setPain(e.target.value)} aria-label="불편 문장" className={`w-full min-w-0 ${FIELD}`}>
           <option value="">불편 선택</option>
           {pains.map((p, idx) => (
             <option key={`${idx}-${p.slice(0, 16)}`} value={p}>
@@ -123,6 +105,14 @@ export function IdeaCandidateCard({ topics, pains }: { topics: string[]; pains: 
                 <Link href={`/ideas?draft=${encodeURIComponent(draft)}`} className={`mt-2 inline-block text-xs ${LINK}`}>
                   아이디어로 옮기기 →
                 </Link>
+                <div className="mt-2">
+                  <SendButtons
+                    id={`candidate:${c.id}`}
+                    text={c.solution || c.pain || c.topic}
+                    href={to("insights") + "#candidates"}
+                    promptHref={to("prompt", { q: draft.slice(0, 480), mode: "design" })}
+                  />
+                </div>
               </li>
             );
           })}

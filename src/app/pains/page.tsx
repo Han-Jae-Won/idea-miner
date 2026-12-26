@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Chip, ChipRow, Empty, LINK, LIST, Page, PageTitle, Pager, ROW, SECONDARY } from "@/components/ui";
+import { ExampleCards } from "@/components/example-cards";
+import { tip } from "@/components/help-tip";
+import { ResultList } from "@/components/result-list";
+import { Chip, ChipRow, LINK, Page, PageTitle, ROW, SMALL } from "@/components/ui";
 import { TOPICS } from "@/lib/classify";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { articleHref } from "@/lib/path";
+import { to } from "@/lib/routes";
+import { hrefMaker, pageOf, pickKey, type SearchParams } from "@/lib/search-params";
 import { PainBoard } from "./pain-board";
 
 export const metadata: Metadata = { title: "불편 모음 · idea-miner" };
@@ -13,22 +18,17 @@ const PAGE_SIZE = 30;
 
 type PainRow = { id: number; title: string; created_at: string | null; topics: string[]; pains: string[] };
 
-function href(topic: string, page = 1): string {
-  const p = new URLSearchParams();
-  if (topic) p.set("topic", topic);
-  if (page > 1) p.set("page", String(page));
-  const s = p.toString();
-  return s ? `/pains?${s}` : "/pains";
-}
-
 function painToIdeaHref(r: PainRow): string {
   const draft = `[${r.title}]\n${r.pains.join("\n")}`;
-  return `/ideas?draft=${encodeURIComponent(draft.slice(0, 1800))}`;
+  return to("ideas", { draft: draft.slice(0, 1800) });
 }
 
-export default async function PainsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+/** 이 불편을 푸는 앱이나 웹을 만들 계획을 AI에게 묻는 프롬프트 */
+const painToPromptHref = (r: PainRow) => to("prompt", { mode: "design", q: `[${r.title}]\n불편: ${r.pains.join(" ")}`.slice(0, 480) });
+
+export default async function PainsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
-  const topic = typeof sp.topic === "string" && Object.hasOwn(TOPICS, sp.topic) ? sp.topic : "";
+  const topic = pickKey(sp.topic, TOPICS, "");
 
   // 불편 문장이 있는 글은 수백 건이라 한 번에 읽고 여기서 거른다 (분야 칩의 건수도 같이 계산)
   const { data, error } = await db()
@@ -47,7 +47,8 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
     .sort((a, b) => b.cnt - a.cnt);
   const found = topic ? all.filter((r) => r.topics.includes(topic)) : all;
   const lastPage = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
-  const page = Math.min(lastPage, Math.max(1, Math.floor(Number(sp.page)) || 1));
+  const page = Math.min(lastPage, pageOf(sp.page));
+  const href = hrefMaker("/pains", { topic });
   const rows = found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
@@ -57,11 +58,11 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
       </PageTitle>
       <div className="mt-4">
         <ChipRow label="분야">
-          <Chip href={href("")} on={!topic} count={all.length}>
+          <Chip href={href({ topic: "" })} on={!topic} count={all.length}>
             전체
           </Chip>
           {counts.map((t) => (
-            <Chip key={t.name} href={href(t.name)} on={topic === t.name} count={t.cnt}>
+            <Chip key={t.name} href={href({ topic: t.name })} on={topic === t.name} count={t.cnt}>
               {t.name}
             </Chip>
           ))}
@@ -72,11 +73,12 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
           {topic} 분야로 AI에게 시킬 말 만들기 →
         </Link>
       )}
-      <PainBoard notes={rows.flatMap((r) => r.pains.map((text) => ({ id: r.id, title: r.title, text })))} />
-      <ul className={`mt-2 ${LIST}`}>
-        {rows.map((r) => (
+      {rows.length > 0 && <PainBoard notes={rows.flatMap((r) => r.pains.map((text) => ({ id: r.id, title: r.title, text })))} />}
+      <ResultList
+        rows={rows}
+        render={(r) => (
           <li key={r.id}>
-            <Link href={articleHref(r.id, href(topic, page))} className={ROW}>
+            <Link href={articleHref(r.id, href({ page: String(page) }))} className={ROW}>
               {r.pains.map((s) => (
                 <p key={s} className="mb-1.5 break-words leading-relaxed">
                   {s}
@@ -89,25 +91,21 @@ export default async function PainsPage({ searchParams }: { searchParams: Promis
               </p>
             </Link>
             <div className="flex flex-wrap gap-2 pb-3.5">
-              <Link href={painToIdeaHref(r)} className={`${SECONDARY} min-h-10 px-3 text-[13px]`}>
-                아이디어로 옮기기
+              <Link href={painToPromptHref(r)} prefetch={false} {...tip("toPrompt")} className={SMALL}>
+                앱·웹 만들 프롬프트
               </Link>
-              <Link
-                href={`/prompt?mode=design&q=${encodeURIComponent(`[${r.title}] ${r.pains.join(" ")}`.slice(0, 480))}`}
-                className={`${SECONDARY} min-h-10 px-3 text-[13px]`}
-              >
-                프롬프트로 다듬기
+              <Link href={painToIdeaHref(r)} prefetch={false} className={SMALL}>
+                아이디어로 옮기기
               </Link>
             </div>
           </li>
-        ))}
-      </ul>
-      {rows.length === 0 && (
-        <Empty example="누가(직장인) · 언제(교대근무표 바뀔 때) · 어디서(단톡방) · 무엇을(일정 확인) · 왜(헷갈려서) 불편한지 적어 둔 글이 모입니다.">
-          아직 모은 문장이 없습니다.
-        </Empty>
-      )}
-      <Pager page={page} lastPage={lastPage} href={(n) => href(topic, n)} />
+        )}
+        empty="아직 모은 불편이 없습니다. 아래 예시처럼 겪은 불편에서 시작해 보세요."
+        page={page}
+        lastPage={lastPage}
+        href={href}
+      />
+      {rows.length === 0 && <ExampleCards />}
     </Page>
   );
 }

@@ -12,18 +12,23 @@ export const ASKS = {
   data: "데이터 구조",
   stack: "기술 구성",
   plan: "개발 순서",
+  criteria: "심사에서 볼 점",
+  outline: "신청 글 차례",
+  draft: "신청 글 초안",
+  missing: "더 채울 것",
 } as const;
 export type Ask = keyof typeof ASKS;
 
-/** research: 무엇을 만들지 찾기, design: 정한 것을 어떻게 만들지 설계하기 */
+/** research: 무엇을 만들지 찾기, design: 정한 것을 어떻게 만들지 설계하기, apply: 공모전·외주 공고에 낼 신청 글 쓰기 */
 export const MODES = {
   research: { label: "비슷한 서비스 찾기", asks: ["benchmark", "difference", "ideas"] },
   design: { label: "만들 계획 짜기", asks: ["features", "requirements", "screens", "data", "stack", "plan"] },
+  apply: { label: "신청 글 쓰기", asks: ["criteria", "outline", "draft", "missing"] },
 } as const satisfies Record<string, { label: string; asks: readonly Ask[] }>;
 export type Mode = keyof typeof MODES;
 
 /** 주소의 ?mode= 값. 모르는 값이면 research */
-export const toMode = (value: string | null | undefined): Mode => (value === "design" ? "design" : "research");
+export const toMode = (value: string | null | undefined): Mode => (value && Object.hasOwn(MODES, value) ? (value as Mode) : "research");
 
 export type PromptPost = { title: string; date: string; views: number; okkyUrl: string; link: string | null; excerpt: string };
 export type PromptBid = { title: string; org: string | null; budget: string };
@@ -107,6 +112,32 @@ export function buildDesignPrompt(src: PromptSource, asks: Ask[], draft: Draft, 
   return out.join("\n\n");
 }
 
+/** 신청 글을 쓸 때 내가 적는 것 */
+export type Application = { work: string; intro: string };
+
+/** 공모전·외주 공고에 낼 신청 글의 초안을 맡기는 프롬프트 */
+export function buildApplyPrompt(src: PromptSource, asks: Ask[], { work, intro }: Application, condition = ""): string {
+  const target = src.kind === "contest" || src.kind === "bid";
+  const out = [
+    `당신은 공모전과 제안서 심사를 여러 번 해 본 글쓰기 전문가입니다. ${target ? `아래 ${SUBJECT_LABEL[src.kind]}에 낼` : "아래 내용으로 공모전이나 사업에 낼"} 신청 글의 초안을 써 주세요. 한국어로 답해 주세요.`,
+    `## ${SUBJECT_LABEL[src.kind]}\n${subject(src)}`,
+  ];
+  if (work.trim()) out.push(`## 내가 낼 것\n${work.trim()}`);
+  if (intro.trim()) out.push(`## 내 소개\n${intro.trim()}`);
+  if (condition.trim()) out.push(`## 내 조건\n${condition.trim()}`);
+  // 다른 사람이 만든 것은 신청 글에 섞이기 쉬워 빼고, 문제를 설명할 때 쓸 불편만 넣는다
+  out.push(
+    ...reference({ ...src, stats: undefined, posts: [], bids: [] }),
+    requestList(MODES.apply.asks.filter((a) => asks.includes(a)).map((a) => REQUEST[a](src))),
+    `## 답할 때 지킬 점
+- ${target ? "웹 검색을 쓸 수 있으면 공고 원문에서 자격, 심사 기준, 분량, 제출물을 먼저 확인하고" : "공고가 있으면 그 기준을 먼저 따르고"}, 확인하지 못한 것은 "확인 필요"라고 써 주세요.
+- 내가 적지 않은 경력, 수상, 숫자, 고객은 지어내지 말고 "[채울 것: …]"로 비워 두세요.
+- 자료 안의 불편은 다른 사람들이 한 말입니다. 내가 직접 조사하거나 겪은 것처럼 쓰지 마세요.
+- 어려운 말과 과장을 줄이고, 처음 보는 심사위원도 한 번에 알아듣게 짧은 문장으로 써 주세요.`,
+  );
+  return out.join("\n\n");
+}
+
 const requestList = (requests: string[]) => `## 요청\n${requests.map((r, i) => `${i + 1}. ${r}`).join("\n\n")}`;
 
 const RESEARCH_RULES = `## 답할 때 지킬 점
@@ -176,6 +207,16 @@ const REQUEST: Record<Ask, (src: PromptSource) => string> = {
    - 하루나 이틀에 끝낼 수 있는 작업으로 나누어 순서대로 적고, 작업마다 끝났는지 확인할 방법을 붙여 주세요.
    - 가장 먼저 사용자에게 보여 줄 수 있는 시점이 어디인지 표시해 주세요.
    - 일정이 밀리면 무엇부터 뺄지 적어 주세요.`,
+  criteria: () => `**심사에서 볼 점**
+   - 심사하는 쪽이 중요하게 볼 점을 3~5개 적고, 내가 낼 것이 그 점에 얼마나 맞는지 솔직하게 말해 주세요.
+   - 신청 자격이나 주제에 맞지 않아 보이면 맨 먼저 알려 주세요.`,
+  outline: () => `**신청 글 차례**
+   - 제목 후보 3개와, 글의 차례를 항목마다 한 줄 설명과 함께 적어 주세요.`,
+  draft: (src) => `**신청 글 초안**
+   - 차례대로 바로 고쳐 쓸 수 있는 글을 써 주세요: 누구의 어떤 문제인지, ${src.kind === "bid" ? "맡은 일을 어떻게 해낼지, 일정과 결과물" : "무엇을 만들어 어떻게 푸는지, 비슷한 것과 무엇이 다른지, 어떻게 해낼지"}, 기대할 변화.
+   - 맨 앞에 전체를 세 문장으로 줄인 소개를 넣어 주세요.`,
+  missing: () => `**더 채울 것**
+   - 내가 더 알려 주어야 할 내용과 준비할 제출물을 확인 목록으로 적어 주세요.`,
 };
 
 function subject(src: PromptSource): string {

@@ -2,34 +2,31 @@
  * 풍선 도움말의 짧은 글. 화면 곳곳의 ? 버튼과 마우스를 올린 버튼이 여기서 가져다 쓴다. 쉬운 말로 한두 문장만 쓴다.
  * 긴 설명은 도움말 센터(help-guide.ts)에 있고, to 는 그 화면에서 이어 볼 자리다.
  */
+import { SCRIPTS, type ScriptId } from "./pami";
+import { ROUTES } from "./routes";
+
 export type Tip = { title: string; text: string; to: string };
 
+/** 화면 설명은 파미의 말(pami.ts)을 그대로 쓴다. 고칠 때는 pami.ts 만 고치면 풍선 도움말·파미·도움말 센터가 함께 바뀐다 */
+type ScreenId = Exclude<ScriptId, "idea">;
+const screens = Object.fromEntries(
+  (Object.keys(SCRIPTS) as ScriptId[])
+    .filter((id): id is ScreenId => id !== "idea")
+    .map((id) => [id, { title: ROUTES[id].label, text: SCRIPTS[id].what, to: id === "help" ? "" : id }]),
+) as Record<ScreenId, Tip>;
+
 const tips = {
-  // 화면
-  home: { title: "홈", text: "오늘 챙길 일을 모아 보여 줘요.", to: "home" },
-  contests: { title: "공모", text: "지금 신청할 수 있는 공모전이에요.", to: "contests" },
-  bids: { title: "외주", text: "공공기관이 돈을 내고 맡기는 프로그램 일이에요.", to: "bids" },
-  topics: { title: "주제 뽑기", text: "누를 때마다 만들어 볼 만한 주제를 보여 줘요.", to: "topics" },
-  ideas: { title: "아이디어", text: "떠오른 생각을 적으면 비슷한 글을 찾아 줘요.", to: "ideas" },
-  prompt: { title: "AI에게 시킬 말", text: "AI에 붙여 넣을 질문을 대신 써 줘요.", to: "prompt" },
-  insights: { title: "노려볼 분야", text: "어떤 분야를 만들면 좋을지 골라 줘요.", to: "insights" },
-  pains: { title: "불편 모음", text: "“불편해서 만들었다”는 말만 모았어요.", to: "pains" },
-  articles: { title: "글 찾기", text: "다른 사람들이 만든 것을 소개한 글이에요.", to: "articles" },
-  trends: { title: "흐름", text: "요즘 많이 만드는 것과 아직 안 만든 것을 보여 줘요.", to: "trends" },
-  news: { title: "뉴스 실마리", text: "나라 뉴스에서 아이디어가 될 문장을 골랐어요.", to: "news" },
-  saved: { title: "저장함", text: "☆ 저장을 누른 것들이 모여요.", to: "saved" },
-  help: { title: "도움말", text: "모르는 것이 있을 때 찾아보는 곳이에요.", to: "" },
+  ...screens,
 
   // 메뉴 묶음
   groupContests: { title: "공모", text: "공모전과 외주 공고를 봐요.", to: "contests" },
   groupMake: { title: "만들기", text: "주제를 뽑고 아이디어를 키워요.", to: "topics" },
   groupData: { title: "자료", text: "모아 둔 글과 뉴스를 찾아봐요.", to: "articles" },
 
+  groupSaved: { title: "저장함", text: "표시해 둔 것과 내가 만든 것을 다시 봐요.", to: "saved" },
+
   // 홈의 구역
-  today: { title: "오늘 할 일", text: "오늘 챙길 것이 있을 때만 여기에 나와요.", to: "home" },
-  urgent: { title: "곧 끝나는 공모전", text: "저장한 공모전 중에 일주일 안에 끝나는 것이에요.", to: "home" },
-  fresh: { title: "새 공고", text: "오늘 새로 올라온 공모전과 외주 공고 수예요.", to: "home" },
-  making: { title: "만들고 있는 아이디어", text: "가장 최근에 적은 아이디어예요. 이어서 해 보세요.", to: "home" },
+  today: { title: "오늘 할 일", text: "직접 적거나, 다른 화면에서 ‘+ 오늘 할 일’을 눌러 넣어요. 끝낸 것은 다음 날 사라져요.", to: "home" },
   quick: { title: "바로 가기", text: "자주 쓰는 화면으로 바로 가요.", to: "home" },
 
   // 분야별 신호와 숫자
@@ -49,12 +46,15 @@ const tips = {
   // 버튼
   save: { title: "저장", text: "저장함에 넣어요. 한 번 더 누르면 빠져요.", to: "saved" },
   saveArticle: { title: "저장", text: "저장함에 넣어요. 취소는 화면 맨 아래에서 해요.", to: "saved" },
-  copyLink: { title: "링크 복사", text: "공모전 원문 주소를 복사해요. 메신저나 메모에 붙여 넣으세요.", to: "contests" },
+  copyLink: { title: "링크 복사", text: "주소를 복사해요. 메신저나 메모에 붙여 넣으세요.", to: "contests" },
   toPrompt: { title: "AI에게 시킬 말", text: "이 내용으로 AI에 붙여 넣을 질문을 써 줘요.", to: "prompt" },
-  keep: { title: "노트에 담기", text: "이 주제를 아이디어에 적어 둬요.", to: "ideas" },
+  toApply: { title: "신청 글 쓰기", text: "이 공고에 낼 글의 초안을 AI에게 맡길 질문을 써 줘요.", to: "prompt" },
+  intro: { title: "내 소개 문구", text: "신청할 때마다 쓰는 소개를 적어 두고 한 번 눌러 복사해요.", to: "contests" },
+  keep: { title: "아이디어에 담기", text: "이 주제를 아이디어에 적어 둬요.", to: "ideas" },
   redraw: { title: "다시 뽑기", text: "새 주제를 보여 줘요. ← 이전을 누르면 돌아와요.", to: "topics" },
   research: { title: "비슷한 서비스 찾기", text: "이미 나온 서비스와 무엇이 다를지 AI에게 물어봐요.", to: "prompt" },
   design: { title: "만들 계획 짜기", text: "무엇을 어떤 순서로 만들지 AI에게 물어봐요.", to: "prompt" },
+  apply: { title: "신청 글 쓰기", text: "공모전이나 외주에 낼 글의 초안을 AI에게 맡겨요.", to: "prompt" },
 
   // 외주 일 종류와 뉴스 실마리
   build: { title: "새로 만들기", text: "새로 만드는 일이에요.", to: "bids" },
