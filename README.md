@@ -112,7 +112,7 @@ apksigner sign --ks idea-miner.keystore --out idea-miner.apk app-release.apk
 ## 자동 점검
 
 PR을 올리면 Actions > web-ci 가 린트·테스트·빌드를 확인합니다. `src` 아래에 `*.test.ts`를 새로 만들면 저절로 함께 돕니다.
-`check`가 통과해야 `main`에 합칠 수 있습니다 (Settings > Branches).
+실패한 PR을 합치지 못하게 막으려면 Settings > Branches 에서 `main` 규칙을 만들고 `check`를 필수 점검으로 고릅니다.
 
 ## 로컬 실행
 
