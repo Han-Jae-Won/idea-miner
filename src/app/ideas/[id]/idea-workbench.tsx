@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { CopyTextButton } from "@/components/copy-text-button";
 import { FIELD, NOTE, PRIMARY, SECONDARY } from "@/components/ui";
 import {
@@ -8,7 +8,7 @@ import {
   getIdeaMeta,
   IDEA_STATUS_LABEL,
   IDEA_STATUS_ORDER,
-  loadAllIdeaMeta,
+  ideaMetaStore,
   RATING_LABEL,
   RATING_ORDER,
   saveIdeaMeta,
@@ -17,8 +17,6 @@ import {
   type RatingLevel,
 } from "@/lib/local-store";
 import { PROMPT_PRESETS } from "@/lib/prompt-presets";
-
-const subscribeNoop = () => () => {};
 
 function splitTitleAndBody(raw: string): { title: string; content: string } {
   const lines = raw.trim().split("\n");
@@ -33,9 +31,7 @@ function splitTitleAndBody(raw: string): { title: string; content: string } {
  * 3) 앱·웹 제작 요청 양식(제목·내용 자동 채움 + 기존 프롬프트 골라 묶어 복사)
  */
 export function IdeaWorkbench({ id, body }: { id: number; body: string }) {
-  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  const [localMeta, setLocalMeta] = useState<IdeaMeta | null>(null);
-  const meta = localMeta ?? (mounted ? getIdeaMeta(loadAllIdeaMeta(), id) : getIdeaMeta({}, id));
+  const meta = getIdeaMeta(ideaMetaStore.useValue() ?? {}, id);
   const { title, content } = splitTitleAndBody(body);
 
   const [showSummary, setShowSummary] = useState(false);
@@ -45,9 +41,7 @@ export function IdeaWorkbench({ id, body }: { id: number; body: string }) {
   const [selectedPrompts, setSelectedPrompts] = useState<string[]>(["mvp-features", "screens-data", "build-plan"]);
 
   const patchMeta = (patch: Partial<IdeaMeta>) => {
-    const next = { ...meta, ...patch };
-    saveIdeaMeta(id, next);
-    setLocalMeta(next);
+    saveIdeaMeta(id, { ...meta, ...patch });
   };
 
   const patchSummary = (patch: Partial<IdeaMeta["summary"]>) => {

@@ -4,21 +4,22 @@ import { ContinueSection } from "@/components/continue-section";
 import { DeadlineBadge } from "@/components/deadline-badge";
 import { Guide } from "@/components/guide";
 import { HelpTip } from "@/components/help-tip";
-import { LINK, Page, PRIMARY, SECONDARY, SearchForm } from "@/components/ui";
+import { PamiNudge } from "@/components/pami-nudge";
+import { TodoList } from "@/components/todo";
+import { LINK, Page, PRIMARY, SECONDARY } from "@/components/ui";
 import { daysLeft, type ContestRow } from "@/lib/contests";
 import { db } from "@/lib/db";
-import { formatDateTime } from "@/lib/format";
-import { HOME_QUICK_LINKS } from "@/lib/routes";
+import { formatDateTime, kstToday } from "@/lib/format";
+import { HOME_QUICK_LINKS, to } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "idea-miner" };
 
-/** 홈 = Linear 스타일 컨트롤 센터: 통합 검색, 핵심 카드 3개, 이어서 보기, 빠른 실행 버튼 */
+/** 홈: 파미가 권하는 할 일 하나, 오늘 할 일, 핵심 카드 3개, 이어서 보기, 바로 가기. 검색은 화면 맨 위의 빠른 찾기가 맡는다 */
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const now = new Date();
-  const kstToday = new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
-  const todayStart = new Date(Date.parse(kstToday) - 9 * 3_600_000).toISOString();
+  const todayStart = new Date(Date.parse(kstToday(now)) - 9 * 3_600_000).toISOString();
 
   const empty = { data: null, error: null, count: null };
   const [saved, newContests, newBids, ideas, last] = await Promise.all([
@@ -46,19 +47,24 @@ export default async function Home() {
   return (
     <Page>
       <div>
-        <Guide id="home">
+        <Guide id="home" auto={false}>
           <h1 className="text-[22px] font-bold">아이디어 발굴기</h1>
         </Guide>
         {lastRun?.at && <p className="text-sm text-muted">마지막 새로 가져오기 {formatDateTime(lastRun.at)}</p>}
       </div>
 
-      <div className="mt-4">
-        <SearchForm action="/search" q="" placeholder="외주 공고·노려볼 분야·불편·프롬프트 통합 검색" hidden={{}} />
-      </div>
+      <PamiNudge
+        facts={{
+          urgent: urgent.map(({ id, title, d_day }) => ({ id, title, d_day })),
+          newContests: newContestCount,
+          idea: ideaRows[0] ? { id: ideaRows[0].id, title: ideaRows[0].body.split("\n")[0] } : null,
+        }}
+      />
+      <TodoList />
 
       {/* 핵심 카드 3개 */}
       <section aria-label="핵심 요약" className="mt-6 grid gap-3 sm:grid-cols-3">
-        <Link href="/contests" className="flex flex-col justify-between rounded-xl border border-line p-4 transition-colors hover:bg-surface">
+        <Link href={to("contests", { saved: 1 })} className="flex flex-col justify-between rounded-xl border border-line p-4 transition-colors hover:bg-surface">
           <div>
             <p className="text-xs font-semibold text-muted">곧 끝나는 공모</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{urgent.length}건</p>
@@ -66,7 +72,7 @@ export default async function Home() {
           <div className="mt-3 text-xs text-muted">
             {urgent[0] ? (
               <span className="flex flex-col gap-1">
-                <DeadlineBadge dDay={urgent[0].d_day} compact />
+                <DeadlineBadge dDay={urgent[0].d_day} />
                 <span className="line-clamp-1 font-medium text-foreground">{urgent[0].title}</span>
               </span>
             ) : (
@@ -76,7 +82,7 @@ export default async function Home() {
         </Link>
 
         <Link
-          href={newContestCount > 0 ? "/contests?sort=new" : "/bids"}
+          href={newContestCount > 0 ? to("contests", { sort: "new" }) : to("bids", { sort: "new", work: "all" })}
           className="flex flex-col justify-between rounded-xl border border-line p-4 transition-colors hover:bg-surface"
         >
           <div>
@@ -89,7 +95,7 @@ export default async function Home() {
         </Link>
 
         <Link
-          href={ideaRows[0] ? `/ideas/${ideaRows[0].id}` : "/ideas"}
+          href={ideaRows[0] ? `/ideas/${ideaRows[0].id}` : to("ideas")}
           className="flex flex-col justify-between rounded-xl border border-line p-4 transition-colors hover:bg-surface"
         >
           <div>
@@ -113,7 +119,7 @@ export default async function Home() {
           </Link>
         ))}
       </div>
-      <Link href="/help" className={`mt-5 inline-flex min-h-11 items-center text-sm ${LINK}`}>
+      <Link href={to("help")} className={`mt-5 inline-flex min-h-11 items-center text-sm ${LINK}`}>
         모르는 게 있으면 도움말 보기 →
       </Link>
     </Page>

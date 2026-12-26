@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { ContestItem } from "@/components/contest-item";
 import { FilterSelect } from "@/components/filter-select";
-import { Chip, ChipRow, Empty, LIST, Page, PageTitle, Pager, SearchForm } from "@/components/ui";
+import { IntroPanel } from "@/components/intro-panel";
+import { ResultList } from "@/components/result-list";
+import { Chip, ChipRow, Page, PageTitle, SearchForm } from "@/components/ui";
 import {
   ELIGIBLE_LABEL,
   INTEREST_LABEL,
@@ -16,38 +18,26 @@ import {
 } from "@/lib/contests";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { hrefMaker, one, pageOf, pickKey, type SearchParams } from "@/lib/search-params";
 import { ContestPlanner } from "./contest-planner";
 
 export const metadata: Metadata = { title: "공모 · idea-miner" };
 
 const PAGE_SIZE = 30;
 
-type Param = "q" | "interest" | "target" | "source" | "sort" | "page";
-type Search = Partial<Record<Param, string>>;
-
-function one(v: string | string[] | undefined): string {
-  return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
-}
-
-function href(base: Search, patch: Search) {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...base, ...patch })) if (v) p.set(k, v);
-  const s = p.toString();
-  return s ? `/contests?${s}` : "/contests";
-}
-
 export default async function ContestsPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
   const sp = await searchParams;
   const q = one(sp.q);
-  const interest = Object.hasOwn(INTEREST_LABEL, one(sp.interest)) ? (one(sp.interest) as Interest) : "";
-  const target = Object.hasOwn(ELIGIBLE_LABEL, one(sp.target)) ? (one(sp.target) as Eligible) : "";
-  const source = Object.hasOwn(SOURCE_LABEL, one(sp.source)) ? (one(sp.source) as Source) : "";
+  const interest = pickKey(sp.interest, INTEREST_LABEL, "");
+  const target = pickKey(sp.target, ELIGIBLE_LABEL, "");
+  const source = pickKey(sp.source, SOURCE_LABEL, "");
   const sort = one(sp.sort) === "new" ? "new" : "";
-  const page = Math.max(1, Math.floor(Number(one(sp.page))) || 1);
+  const savedOnly = one(sp.saved) === "1";
+  const page = pageOf(sp.page);
 
   // 접수 중인 공모전은 수백 건이라 한 번에 읽고 여기서 거른다 (칩에 붙는 건수도 같이 계산)
   const [open, last, saved, ideaList] = await Promise.all([
@@ -58,18 +48,26 @@ export default async function ContestsPage({
       .order("id", { ascending: false })
       .limit(1000),
     db().from("contest_crawl_runs").select("started_at").order("id", { ascending: false }).limit(1).maybeSingle(),
-    db().from("saved_contests").select("contest_id").order("created_at", { ascending: false }).limit(1000),
+    db().from("saved_contests").select("contest_id,contests!inner(title,end_date)").order("created_at", { ascending: false }).limit(1000),
     db().from("ideas").select("id,body").order("created_at", { ascending: false }).limit(100),
   ]);
   if (open.error) throw open.error;
   if (saved.error) throw saved.error;
-  const savedIds = new Set((saved.data as { contest_id: number }[]).map((r) => r.contest_id));
+  const starred = (saved.data as unknown as { contest_id: number; contests: { title: string; end_date: string | null } }[]).map((r) => ({
+    id: r.contest_id,
+    title: r.contests.title,
+    deadline: r.contests.end_date,
+  }));
+  const savedIds = new Set(starred.map((s) => s.id));
   const ideas = ((ideaList.error ? [] : ideaList.data) ?? []).map((i: { id: number; body: string }) => ({
     id: i.id,
     title: i.body.split("\n")[0].slice(0, 60),
   }));
 
-  const all = mergeContests((open.data ?? []) as ContestRow[]);
+  const merged = mergeContests((open.data ?? []) as ContestRow[]);
+  const isSaved = (c: MergedContest) => [c, ...c.others].some((x) => savedIds.has(x.id));
+  const savedCount = merged.filter(isSaved).length;
+  const all = savedOnly ? merged.filter(isSaved) : merged;
   const inSource = (c: MergedContest, s: Source) => c.source === s || c.others.some((o) => o.source === s);
   const needle = q.toLowerCase();
   const matchQ = (c: MergedContest) => !needle || [c.title, c.host ?? "", ...c.others.map((o) => o.title)].join(" ").toLowerCase().includes(needle);
@@ -86,23 +84,27 @@ export default async function ContestsPage({
   const lastPage = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
   const current = Math.min(page, lastPage);
   const rows = found.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
-  const base: Search = { q, interest, target, source, sort };
-  const filtered = Boolean(q || interest || target || source);
+  const href = hrefMaker("/contests", { q, interest, target, source, sort, saved: savedOnly ? "1" : "" });
+  const filtered = Boolean(q || interest || target || source || savedOnly);
 
   return (
     <Page>
-      <PageTitle title="공모" guide="contests" count={filtered ? `${found.length.toLocaleString()}건 (접수 중 ${all.length.toLocaleString()}건)` : `접수 중 ${all.length.toLocaleString()}건`}>
+      <PageTitle title="공모" guide="contests" count={filtered ? `${found.length.toLocaleString()}건 (접수 중 ${merged.length.toLocaleString()}건)` : `접수 중 ${merged.length.toLocaleString()}건`}>
         {target && target !== "open" ? "자격 제한이 없는 공모전도 함께 나옵니다." : undefined}
       </PageTitle>
-      <ContestPlanner ideas={ideas} />
+      <ContestPlanner ideas={ideas} starred={starred} />
+      <IntroPanel />
       <div className="mt-4 space-y-3">
-        <SearchForm action="/contests" q={q} placeholder="제목·주최 검색" hidden={{ interest, target, source, sort }} />
+        <SearchForm action="/contests" q={q} placeholder="제목·주최 검색" hidden={{ interest, target, source, sort, saved: savedOnly ? "1" : "" }} />
         <ChipRow label="분야">
-          <Chip href={href(base, { interest: "" })} on={!interest}>
+          <Chip href={href({ saved: savedOnly ? "" : "1" })} on={savedOnly} count={savedCount}>
+            ★ 관심만
+          </Chip>
+          <Chip href={href({ interest: "" })} on={!interest}>
             전체 분야
           </Chip>
           {(Object.keys(INTEREST_LABEL) as Interest[]).map((k) => (
-            <Chip key={k} href={href(base, { interest: k })} on={interest === k} count={forInterest.filter((c) => c.interests.includes(k)).length}>
+            <Chip key={k} href={href({ interest: k })} on={interest === k} count={forInterest.filter((c) => c.interests.includes(k)).length}>
               {INTEREST_LABEL[k]}
             </Chip>
           ))}
@@ -112,11 +114,11 @@ export default async function ContestsPage({
             label="신청 자격"
             value={target}
             options={[
-              { value: "", label: "모든 자격", href: href(base, { target: "" }) },
+              { value: "", label: "모든 자격", href: href({ target: "" }) },
               ...(Object.keys(ELIGIBLE_LABEL) as Eligible[]).map((k) => ({
                 value: k,
                 label: `${ELIGIBLE_LABEL[k]} (${forTarget.filter((c) => isEligible(c.target, k)).length})`,
-                href: href(base, { target: k }),
+                href: href({ target: k }),
               })),
             ]}
           />
@@ -124,13 +126,13 @@ export default async function ContestsPage({
             label="사이트"
             value={source}
             options={[
-              { value: "", label: "모든 사이트", href: href(base, { source: "" }) },
+              { value: "", label: "모든 사이트", href: href({ source: "" }) },
               ...(Object.keys(SOURCE_LABEL) as Source[])
                 .filter((k) => source === k || all.some((c) => inSource(c, k)))
                 .map((k) => ({
                   value: k,
                   label: `${SOURCE_LABEL[k]} (${forSource.filter((c) => inSource(c, k)).length})`,
-                  href: href(base, { source: k }),
+                  href: href({ source: k }),
                 })),
             ]}
           />
@@ -138,25 +140,22 @@ export default async function ContestsPage({
             label="정렬"
             value={sort}
             options={[
-              { value: "", label: "곧 끝나는 순", href: href(base, { sort: "" }) },
-              { value: "new", label: "새로 올라온 순", href: href(base, { sort: "new" }) },
+              { value: "", label: "곧 끝나는 순", href: href({ sort: "" }) },
+              { value: "new", label: "새로 올라온 순", href: href({ sort: "new" }) },
             ]}
           />
         </div>
       </div>
 
-      <ul className={`mt-2 ${LIST}`}>
-        {rows.map((c) => (
-          <ContestItem key={c.id} contest={c} saved={[c, ...c.others].some((x) => savedIds.has(x.id))} />
-        ))}
-      </ul>
-      {rows.length === 0 && (
-        <Empty action={filtered ? { href: href({ sort }, {}), label: "조건 지우기" } : undefined}>
-          {filtered ? "조건에 맞는 공모전이 없습니다." : "접수 중인 공모전이 없습니다."}
-        </Empty>
-      )}
-
-      <Pager page={current} lastPage={lastPage} href={(n) => href(base, { page: String(n) })} />
+      <ResultList
+        rows={rows}
+        render={(c) => <ContestItem key={c.id} contest={c} saved={isSaved(c)} />}
+        empty={savedOnly && savedCount === 0 ? "아직 관심 표시한 공모전이 없습니다. 목록에서 ‘☆ 관심’을 눌러 보세요." : filtered ? "조건에 맞는 공모전이 없습니다." : "접수 중인 공모전이 없습니다."}
+        resetHref={filtered ? href({ q: "", interest: "", target: "", source: "", saved: "" }) : undefined}
+        page={current}
+        lastPage={lastPage}
+        href={href}
+      />
 
       {last.data?.started_at && (
         <p className="mt-8 text-center text-xs text-muted">마지막 자동 수집 {formatDateTime(last.data.started_at)}</p>

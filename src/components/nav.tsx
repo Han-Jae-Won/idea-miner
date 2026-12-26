@@ -3,53 +3,25 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import type { TipId } from "@/lib/help";
+import { NAV_GROUPS, ROUTES } from "@/lib/routes";
 import { tip } from "./help-tip";
-import { CommandPalette } from "./command-palette";
+import { QuickFind } from "./quick-find";
 
-type Item = { href: string; label: string; help: TipId };
-type Group = { label: string; help: TipId; icon: React.ReactNode; items: Item[] };
+/** 묶음마다의 풍선 도움말과 그림. 묶음에 어떤 화면이 들어가는지는 routes.ts 가 정한다 */
+const LOOK: Record<(typeof NAV_GROUPS)[number]["label"], { help: TipId; icon: React.ReactNode }> = {
+  홈: { help: "home", icon: <path d="M4 11l8-7 8 7M6 9v11h12V9" /> },
+  공모: { help: "groupContests", icon: <path d="M6 21V4M6 5h12l-3 4 3 4H6" /> },
+  만들기: { help: "groupMake", icon: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" /> },
+  자료: { help: "groupData", icon: <path d="M5 6h14M5 12h14M5 18h9" /> },
+  저장함: { help: "groupSaved", icon: <path d="M6 3h12v18l-6-4-6 4z" /> },
+};
 
-/** 홈은 컨트롤 센터, 나머지는 공모 신청·앱/웹 제작·자료 3축과 저장함으로 나눈다. 묶음은 모바일은 아래, 넓은 화면은 위에 두고, 묶음 안 화면은 그 아래 작은 탭으로 보여 준다 */
-const GROUPS: Group[] = [
-  { label: "홈", help: "home", icon: <path d="M4 11l8-7 8 7M6 9v11h12V9" />, items: [{ href: "/", label: "홈", help: "home" }] },
-  {
-    label: "공모",
-    help: "groupContests",
-    icon: <path d="M6 21V4M6 5h12l-3 4 3 4H6" />,
-    items: [
-      { href: "/contests", label: "공모", help: "contests" },
-      { href: "/bids", label: "외주", help: "bids" },
-    ],
-  },
-  {
-    label: "만들기",
-    help: "groupMake",
-    icon: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
-    items: [
-      { href: "/topics", label: "주제 뽑기", help: "topics" },
-      { href: "/ideas", label: "아이디어", help: "ideas" },
-      { href: "/prompt", label: "AI에게 시킬 말", help: "prompt" },
-      { href: "/insights", label: "노려볼 분야", help: "insights" },
-      { href: "/pains", label: "불편 모음", help: "pains" },
-    ],
-  },
-  {
-    label: "자료",
-    help: "groupData",
-    icon: <path d="M5 6h14M5 12h14M5 18h9" />,
-    items: [
-      { href: "/articles", label: "글 찾기", help: "articles" },
-      { href: "/trends", label: "흐름", help: "trends" },
-      { href: "/news", label: "뉴스 실마리", help: "news" },
-    ],
-  },
-  {
-    label: "저장함",
-    help: "saved",
-    icon: <path d="M6 3h12v18l-6-4-6 4z" />,
-    items: [{ href: "/saved", label: "저장함", help: "saved" }],
-  },
-];
+/** 묶음은 모바일은 아래, 넓은 화면은 위에 두고, 묶음 안 화면은 그 아래 작은 탭으로 보여 준다 */
+const GROUPS = NAV_GROUPS.map(({ label, ids }) => ({
+  label,
+  ...LOOK[label],
+  items: ids.map((id) => ({ href: ROUTES[id].href, label: ROUTES[id].label, help: id as TipId })),
+}));
 
 const HIDDEN = ["/login"];
 
@@ -73,9 +45,9 @@ export function TopNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 hidden border-b border-line bg-background/95 backdrop-blur sm:block">
-        <nav aria-label="메뉴" className="mx-auto flex h-14 w-full max-w-3xl items-center gap-1 px-4 text-sm">
-          <Link href="/" className="mr-auto text-base font-bold">
+      <header className="z-20 bg-background/95 sm:sticky sm:top-0 sm:border-b sm:border-line sm:backdrop-blur">
+        <nav aria-label="메뉴" className="mx-auto flex h-14 w-full max-w-3xl items-center gap-1 px-4 pt-1 text-sm sm:pt-0">
+          <Link href="/" className="mr-auto hidden text-base font-bold sm:block">
             idea-miner
           </Link>
           {GROUPS.map((g) => {
@@ -86,19 +58,19 @@ export function TopNav() {
                 href={g.items[0].href}
                 aria-current={on ? "true" : undefined}
                 {...tip(g.help)}
-                className={`inline-flex min-h-11 items-center rounded-lg px-3 whitespace-nowrap ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
+                className={`hidden min-h-11 items-center rounded-lg px-3 whitespace-nowrap sm:inline-flex ${on ? "bg-accent-soft font-semibold text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
               >
                 <LinkPending>{g.label}</LinkPending>
               </Link>
             );
           })}
-          <CommandPalette />
+          <QuickFind className="flex h-11 min-w-0 flex-1 sm:ml-1 sm:h-9 sm:flex-none" />
           <Link
-            href="/help"
+            href={ROUTES.help.href}
             aria-label="도움말"
-            aria-current={path === "/help" ? "page" : undefined}
+            aria-current={path === ROUTES.help.href ? "page" : undefined}
             {...tip("help")}
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg font-semibold ${path === "/help" ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg font-semibold ${path === ROUTES.help.href ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface hover:text-foreground"}`}
           >
             <LinkPending>
               <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-current text-[13px] leading-none">

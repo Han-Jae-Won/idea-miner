@@ -11,13 +11,14 @@ const SMALL = "inline-flex min-h-11 items-center rounded-lg px-3 text-sm";
 
 /**
  * 화면 제목 줄. 옆에 파미가 서 있고, 처음 온 화면이면 스스로 말풍선을 연다.
+ * auto 를 끄면 눌렀을 때만 설명한다 (홈은 파미가 할 일을 먼저 권하므로).
  * '알겠어요'를 누르면 그 화면에서는 다시 나오지 않고, 파미를 누르면 언제든 다시 설명한다.
  */
-export function Guide({ id, children }: { id: ScriptId; children: React.ReactNode }) {
+export function Guide({ id, auto = true, children }: { id: ScriptId; auto?: boolean; children: React.ReactNode }) {
   const state = useGuideState();
   const [manual, setManual] = useState<boolean | null>(null); // 직접 열거나 닫았으면 그대로 따른다
   const [more, setMore] = useState(false);
-  const open = manual ?? (state !== null && !state.off && !state.seen.includes(id));
+  const open = manual ?? (auto && state !== null && !state.off && !state.seen.includes(id));
   const script = SCRIPTS[id];
 
   const close = () => {

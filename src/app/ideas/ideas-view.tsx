@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Empty, LIST, ROW } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import {
   getIdeaMeta,
   IDEA_STATUS_LABEL,
   IDEA_STATUS_ORDER,
-  loadAllIdeaMeta,
+  ideaMetaStore,
   RATING_LABEL,
   RATING_ORDER,
   ratingScore,
@@ -20,8 +20,6 @@ import {
 
 export type IdeaListItem = { id: number; body: string; created_at: string };
 
-const subscribeNoop = () => () => {};
-
 function badgeTone(level: RatingLevel): string {
   if (level === "high") return "bg-accent-soft text-accent";
   if (level === "low") return "bg-surface text-muted";
@@ -29,18 +27,12 @@ function badgeTone(level: RatingLevel): string {
 }
 
 export function IdeasView({ items }: { items: IdeaListItem[] }) {
-  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const [view, setView] = useState<"list" | "board">("list");
   const [sortBy, setSortBy] = useState<"newest" | "score">("newest");
-  const [metaMap, setMetaMap] = useState<Record<string, IdeaMeta>>({});
-  const effectiveMap = mounted ? (Object.keys(metaMap).length > 0 ? metaMap : loadAllIdeaMeta()) : {};
+  const effectiveMap = ideaMetaStore.useValue() ?? {};
 
   const updateMeta = (id: number, patch: Partial<IdeaMeta>) => {
-    const base = loadAllIdeaMeta();
-    const current = getIdeaMeta(base, id);
-    const next = { ...current, ...patch };
-    saveIdeaMeta(id, next);
-    setMetaMap({ ...base, [String(id)]: next });
+    saveIdeaMeta(id, { ...getIdeaMeta(ideaMetaStore.get(), id), ...patch });
   };
 
   const sorted = [...items].sort((a, b) => {

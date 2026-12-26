@@ -83,7 +83,7 @@ async function savedBids() {
   const { data, error } = await db().from("saved_bids").select(`bids!inner(${BID_COLUMNS})`).order("created_at", { ascending: false }).limit(LIMIT);
   if (error) throw error;
   const rows = (data ?? []) as unknown as { bids: BidItemRow }[];
-  if (rows.length === 0) return <Empty action={{ href: "/bids", label: "외주 공고 보러 가기" }}>외주 공고에서 &lsquo;☆ 저장&rsquo;을 누르면 여기에 모입니다.</Empty>;
+  if (rows.length === 0) return <Empty action={{ href: "/bids", label: "외주 공고 보러 가기" }}>외주 공고에서 &lsquo;☆ 관심&rsquo;을 누르면 여기에 모입니다.</Empty>;
   const now = new Date();
   return (
     <ul className={`mt-3 ${LIST}`}>
@@ -102,7 +102,7 @@ async function savedContests() {
     .limit(LIMIT);
   if (error) throw error;
   const rows = (data ?? []) as unknown as { contests: Omit<ContestRow, "d_day"> }[];
-  if (rows.length === 0) return <Empty action={{ href: "/contests", label: "공모전 보러 가기" }}>공모전에서 &lsquo;☆ 저장&rsquo;을 누르면 여기에 모입니다.</Empty>;
+  if (rows.length === 0) return <Empty action={{ href: "/contests", label: "공모전 보러 가기" }}>공모전에서 &lsquo;☆ 관심&rsquo;을 누르면 여기에 모입니다.</Empty>;
   const now = new Date();
   return (
     <ul className={`mt-3 ${LIST}`}>
@@ -117,7 +117,7 @@ async function savedNews() {
   const { data, error } = await db().from("saved_news").select(`news!inner(${NEWS_COLUMNS})`).order("created_at", { ascending: false }).limit(LIMIT);
   if (error) throw error;
   const rows = (data ?? []) as unknown as { news: NewsItemRow }[];
-  if (rows.length === 0) return <Empty action={{ href: "/news", label: "뉴스 보러 가기" }}>뉴스에서 &lsquo;☆ 저장&rsquo;을 누르면 여기에 모입니다.</Empty>;
+  if (rows.length === 0) return <Empty action={{ href: "/news", label: "뉴스 보러 가기" }}>뉴스에서 &lsquo;☆ 관심&rsquo;을 누르면 여기에 모입니다.</Empty>;
   return (
     <ul className={`mt-3 ${LIST}`}>
       {rows.map(({ news: n }) => (

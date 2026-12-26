@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ASKS, buildDesignPrompt, buildPrompt, excerpt, firstDraft, onePerAuthor, serviceLink, toMode, type Ask, type PromptSource } from "./benchmark-prompt";
+import { ASKS, buildApplyPrompt, buildDesignPrompt, buildPrompt, excerpt, firstDraft, onePerAuthor, serviceLink, toMode, type Ask, type PromptSource } from "./benchmark-prompt";
 
 const EMPTY: PromptSource = { kind: "idea", subject: "교대근무 달력", posts: [], pains: [], bids: [] };
 
@@ -91,4 +91,22 @@ test("벤치마킹 프롬프트에는 설계 항목이 섞이지 않는다", () 
 
 test("주소의 mode 값은 아는 것만 받는다", () => {
   assert.deepEqual([toMode("design"), toMode("x"), toMode(null)], ["design", "research", "research"]);
+});
+
+test("신청 글: 공고와 내 소개를 담고, 다른 사람이 만든 글은 넣지 않는다", () => {
+  const src: PromptSource = {
+    ...EMPTY,
+    kind: "contest",
+    subject: "공공데이터 공모전",
+    facts: ["마감: 2027-01-05"],
+    posts: [{ title: "남의 앱", date: "", views: 1, okkyUrl: "https://okky.kr/articles/1", link: null, excerpt: "" }],
+    pains: ["버스가 늦어 불편했습니다"],
+  };
+  const p = buildApplyPrompt(src, ["draft", "criteria"], { work: "버스 알림 앱", intro: "1인 개발자" });
+  for (const s of ["아래 공모전에 낼", "마감: 2027-01-05", "## 내가 낼 것\n버스 알림 앱", "## 내 소개\n1인 개발자", "- 버스가 늦어", "1. **심사에서 볼 점", "2. **신청 글 초안", "채울 것"]) assert.ok(p.includes(s), s);
+  assert.doesNotMatch(p, /남의 앱|undefined|null/);
+  assert.doesNotMatch(buildApplyPrompt(src, ["draft"], { work: "", intro: " " }), /## 내가 낼 것|## 내 소개/);
+  assert.match(buildApplyPrompt({ ...src, kind: "bid" }, ["draft"], { work: "", intro: "" }), /맡은 일을 어떻게 해낼지/);
+  assert.equal(toMode("apply"), "apply");
+  assert.equal(toMode("constructor"), "research");
 });

@@ -1,38 +1,27 @@
 import type { Metadata } from "next";
 import { FilterSelect } from "@/components/filter-select";
 import { NewsItem } from "@/components/news-item";
-import { Chip, ChipRow, Empty, LIST, Page, PageTitle, Pager, SearchForm } from "@/components/ui";
+import { ResultList } from "@/components/result-list";
+import { Chip, ChipRow, LINK, Page, PageTitle, SearchForm } from "@/components/ui";
 import { TOPICS } from "@/lib/classify";
 import { formatDateTime } from "@/lib/format";
 import type { TipId } from "@/lib/help";
 import { CLUE_LABEL, type ClueKind } from "@/lib/news";
 import { loadNewsPageData } from "@/lib/news-data";
+import { hrefMaker, one, pageOf, pickKey } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "뉴스 실마리 · idea-miner" };
 
 const CLUE_HELP: Record<string, TipId> = { pain: "cluePain", rule: "clueRule", money: "clueMoney", data: "clueData" };
 
-type Search = { q?: string; clue?: string; topic?: string; saved?: string; page?: string };
-
-function one(v: string | string[] | undefined): string {
-  return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
-}
-
-function href(base: Search, patch: Search) {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...base, ...patch })) if (v && !(k === "page" && v === "1")) p.set(k, v);
-  const s = p.toString();
-  return s ? `/news?${s}` : "/news";
-}
-
 export default async function NewsPage({ searchParams }: PageProps<"/news">) {
   const sp = await searchParams;
-  const q = one(sp.q).replace(/[%_,()"\\]/g, " ").trim();
-  const clue = one(sp.clue) === "all" || Object.hasOwn(CLUE_LABEL, one(sp.clue)) ? one(sp.clue) : "";
-  const topic = Object.hasOwn(TOPICS, one(sp.topic)) ? one(sp.topic) : "";
+  const q = one(sp.q);
+  const clue = pickKey(sp.clue, { ...CLUE_LABEL, all: "" }, "");
+  const topic = pickKey(sp.topic, TOPICS, "");
   const savedOnly = one(sp.saved) === "1";
-  const requestedPage = Math.max(1, Math.floor(Number(one(sp.page))) || 1);
-  const base: Search = { q, clue, topic, saved: savedOnly ? "1" : "" };
+  const requestedPage = pageOf(sp.page);
+  const href = hrefMaker("/news", { q, clue, topic, saved: savedOnly ? "1" : "" });
 
   const { rows, totalCount, page, lastPage, topics, clueCounts, savedCount, run } = await loadNewsPageData({
     q,
@@ -51,11 +40,11 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
         <SearchForm action="/news" q={q} placeholder="뉴스 검색" hidden={{ clue, topic, saved: savedOnly ? "1" : "" }} />
         <ChipRow label="실마리">
           {["", ...Object.keys(CLUE_LABEL), "all"].map((c) => (
-            <Chip key={c} href={href(base, { clue: c, page: "" })} on={clue === c} count={clueCounts[c] ?? 0} help={CLUE_HELP[c]}>
+            <Chip key={c} href={href({ clue: c })} on={clue === c} count={clueCounts[c] ?? 0} help={CLUE_HELP[c]}>
               {c === "" ? "실마리 있음" : c === "all" ? "모든 뉴스" : CLUE_LABEL[c as ClueKind]}
             </Chip>
           ))}
-          <Chip href={href(base, { saved: savedOnly ? "" : "1", page: "" })} on={savedOnly} count={savedCount}>
+          <Chip href={href({ saved: savedOnly ? "" : "1" })} on={savedOnly} count={savedCount}>
             ★ 관심만
           </Chip>
         </ChipRow>
@@ -64,36 +53,50 @@ export default async function NewsPage({ searchParams }: PageProps<"/news">) {
             label="분야"
             value={topic}
             options={[
-              { value: "", label: "모든 분야", href: href(base, { topic: "", page: "" }) },
-              ...topics.map((t) => ({ value: t.name, label: `${t.name} (${t.cnt.toLocaleString()})`, href: href(base, { topic: t.name, page: "" }) })),
+              { value: "", label: "모든 분야", href: href({ topic: "" }) },
+              ...topics.map((t) => ({ value: t.name, label: `${t.name} (${t.cnt.toLocaleString()})`, href: href({ topic: t.name }) })),
             ]}
           />
         </div>
       </div>
 
-      <ul className={`mt-2 ${LIST}`}>
-        {rows.map((n) => (
-          <NewsItem key={n.id} news={n} saved={n.saved} />
-        ))}
-      </ul>
-      {rows.length === 0 && !run && !savedOnly && (
-        <div className="mt-4 rounded-xl border border-line bg-surface/50 p-5 text-center text-sm leading-relaxed">
-          <p className="font-bold">뉴스 실마리를 준비 중입니다</p>
-          <p className="mt-1 text-muted">
-            정책브리핑 API 활용신청과 DB 마이그레이션(<code>0008_news.sql</code>) 및 첫 수집이 끝나면 이곳에 자동으로 뉴스가 나타납니다.
-          </p>
-        </div>
+      {!run && rows.length === 0 && !savedOnly ? (
+        <NotReady />
+      ) : (
+        <ResultList
+          rows={rows}
+          render={(n) => <NewsItem key={n.id} news={n} saved={n.saved} />}
+          empty={savedOnly ? "관심 표시한 뉴스가 없습니다." : "조건에 맞는 뉴스가 없습니다."}
+          resetHref={q || topic || clue || savedOnly ? href({ q: "", clue: "", topic: "", saved: "" }) : undefined}
+          page={page}
+          lastPage={lastPage}
+          href={href}
+        />
       )}
-      {rows.length === 0 && (run || savedOnly) && (
-        <Empty action={q || topic || clue || savedOnly ? { href: "/news", label: "조건 지우기" } : undefined}>
-          {savedOnly ? "관심 표시한 뉴스가 없습니다." : "조건에 맞는 뉴스가 없습니다."}
-        </Empty>
-      )}
-      <Pager page={page} lastPage={lastPage} href={(n) => href(base, { page: String(n) })} />
 
       <p className="mt-8 text-center text-xs text-muted">
         {run && `마지막 자동 수집 ${formatDateTime(run.at)} · `}출처: 대한민국 정책브리핑(www.korea.kr), 공공누리 제1유형
       </p>
     </Page>
+  );
+}
+
+/** 뉴스를 한 번도 가져온 적이 없을 때만 나온다. 첫 수집이 끝나면 저절로 사라진다 */
+function NotReady() {
+  return (
+    <section className="mt-6 rounded-xl border border-line p-5 text-sm leading-relaxed">
+      <h2 className="font-bold">아직 준비 중이에요</h2>
+      <p className="mt-1 text-muted">정부 사이트에서 뉴스를 한 번도 가져오지 못했어요. 아래 세 가지가 끝나면 뉴스가 저절로 나와요.</p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5">
+        <li>
+          <a href="https://www.data.go.kr/data/15095335/openapi.do" target="_blank" rel="noopener noreferrer" className={LINK}>
+            뉴스 사용 신청하기 ↗
+          </a>{" "}
+          (바로 허락돼요)
+        </li>
+        <li>뉴스를 담을 자리를 데이터베이스에 만들기</li>
+        <li>매일 아침 8시쯤 뉴스를 가져올 때까지 기다리기</li>
+      </ol>
+    </section>
   );
 }

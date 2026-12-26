@@ -21,7 +21,7 @@ export function ModeTabs() {
     window.history.replaceState(null, "", s ? `/prompt?${s}` : "/prompt");
   };
   return (
-    <div role="group" aria-label="무엇을 시킬지" className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-surface p-1">
+    <div role="group" aria-label="무엇을 시킬지" className="mt-4 grid grid-cols-3 gap-1 rounded-lg bg-surface p-1">
       {(Object.keys(MODES) as Mode[]).map((m) => (
         <button
           key={m}
@@ -29,7 +29,7 @@ export function ModeTabs() {
           aria-pressed={mode === m}
           onClick={() => pick(m)}
           {...tip(m)}
-          className={`min-h-11 rounded-md text-sm ${mode === m ? "bg-background font-semibold shadow-sm" : "text-muted"}`}
+          className={`min-h-11 rounded-md px-1 text-[13px] leading-tight sm:text-sm ${mode === m ? "bg-background font-semibold shadow-sm" : "text-muted"}`}
         >
           {MODES[m].label}
         </button>

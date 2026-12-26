@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GuideSwitch } from "@/components/guide";
+import { Pami } from "@/components/pami";
 import { ScriptDetails, ScriptSummary } from "@/components/script-details";
 import { Chip, ChipRow, Empty, LINK, NOTE, Page, PageTitle, SearchForm } from "@/components/ui";
 import { SCRIPTS } from "@/lib/pami";
-import { STEPS, searchHelp } from "@/lib/help-guide";
+import { STEPS, TUTORIAL, searchHelp } from "@/lib/help-guide";
 
 export const metadata: Metadata = { title: "도움말 · idea-miner" };
 
@@ -24,6 +25,7 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
         {!q && (
           <ChipRow label="이 화면의 차례">
             <Chip href="#start">처음이라면</Chip>
+            <Chip href="#tutorial">따라 하기</Chip>
             <Chip href="#screens">화면별 안내</Chip>
             <Chip href="#terms">낱말 풀이</Chip>
             <Chip href="#faq">자주 묻는 질문</Chip>
@@ -52,6 +54,31 @@ export default async function HelpPage({ searchParams }: PageProps<"/help">) {
           <div className="mt-4">
             <GuideSwitch />
           </div>
+        </section>
+      )}
+
+      {!q && (
+        <section id="tutorial" className="mt-10">
+          <h2 className="text-lg font-bold">따라 하기: {TUTORIAL.title}</h2>
+          <div className="mt-3 flex items-end gap-3">
+            <Pami size={60} />
+            <p className="relative min-w-0 flex-1 rounded-2xl bg-accent-soft px-4 py-3 text-[15px] leading-relaxed">{TUTORIAL.intro}</p>
+          </div>
+          <ol className="mt-4 space-y-3">
+            {TUTORIAL.steps.map((s, i) => (
+              <li key={s.title} className="rounded-xl border border-line p-4">
+                <h3 className="font-bold">
+                  <span className="mr-1.5 text-accent">{i + 1}.</span>
+                  {s.title}
+                </h3>
+                <p className="mt-1 text-[15px] leading-relaxed">{s.do}</p>
+                <p className="mt-2 border-l-2 border-line-strong pl-3 text-sm leading-relaxed text-muted">예) {s.example}</p>
+                <Link href={s.href} className={`mt-1 inline-flex min-h-11 items-center text-sm ${LINK}`}>
+                  {s.go} →
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 

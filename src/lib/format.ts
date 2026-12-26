@@ -16,3 +16,8 @@ export function formatDateTime(iso: string | null): string {
     timeStyle: "short",
   }).format(new Date(iso));
 }
+
+/** 한국 날짜 YYYY-MM-DD */
+export function kstToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
+}

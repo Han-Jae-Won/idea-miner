@@ -3,6 +3,7 @@ import { TOPICS } from "./classify";
 import type { NewsState } from "./collect-news";
 import { db } from "./db";
 import { CLUE_LABEL, type ClueKind } from "./news";
+import { likePattern } from "./search-params";
 
 /**
  * 뉴스 화면의 데이터 경계.
@@ -40,7 +41,8 @@ export async function loadNewsPageData(input: NewsQuery): Promise<NewsPageData> 
     .order("published_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(LIMIT);
-  if (input.q) query = query.or(`title.ilike.%${input.q}%,subtitle.ilike.%${input.q}%,body_text.ilike.%${input.q}%`);
+  const p = likePattern(input.q);
+  if (p) query = query.or(`title.ilike.%${p}%,subtitle.ilike.%${p}%,body_text.ilike.%${p}%`);
 
   const [list, last] = await Promise.all([query, db().from("crawl_state").select("value").eq("key", "news").maybeSingle()]);
   if (list.error) throw list.error;

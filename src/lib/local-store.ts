@@ -3,6 +3,8 @@
  * Supabase 마이그레이션(0009_planner_and_ratings.sql) 적용 전에도
  * 아이디어 평가·상태·한 장 요약, 공모 일정, 공모 신청 기록이 바로 동작하도록 한다.
  */
+import { asList, asRecord, createStore } from "./browser-store";
+
 
 export type RatingLevel = "low" | "mid" | "high";
 export const RATING_LABEL: Record<RatingLevel, string> = {
@@ -63,60 +65,17 @@ export type ContestHistoryItem = {
   appliedAt: string; // YYYY-MM-DD
 };
 
-const KEYS = {
-  ideaMeta: "idea-miner:idea-meta:v1",
-  contestSchedule: "idea-miner:contest-schedule:v1",
-  contestHistory: "idea-miner:contest-history:v1",
-} as const;
-
-function readJson<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJson<T>(key: string, value: T): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // 저장 공간이 꽉 찼거나 차단된 브라우저에서는 조용히 무시한다
-  }
-}
-
-export function loadAllIdeaMeta(): Record<string, IdeaMeta> {
-  return readJson<Record<string, IdeaMeta>>(KEYS.ideaMeta, {});
-}
+export const ideaMetaStore = createStore("idea-miner:idea-meta:v1", asRecord<IdeaMeta>);
+export const scheduleStore = createStore("idea-miner:contest-schedule:v1", asList<ContestScheduleItem>);
+export const historyStore = createStore("idea-miner:contest-history:v1", asList<ContestHistoryItem>);
 
 export function saveIdeaMeta(ideaId: number | string, meta: IdeaMeta): void {
-  const all = loadAllIdeaMeta();
-  all[String(ideaId)] = meta;
-  writeJson(KEYS.ideaMeta, all);
+  ideaMetaStore.set({ ...ideaMetaStore.get(), [String(ideaId)]: meta });
 }
 
 export function getIdeaMeta(all: Record<string, IdeaMeta>, ideaId: number | string): IdeaMeta {
   const found = all[String(ideaId)];
   return found ? { ...DEFAULT_IDEA_META, ...found, summary: { ...DEFAULT_IDEA_META.summary, ...found.summary } } : DEFAULT_IDEA_META;
-}
-
-export function loadContestSchedule(): ContestScheduleItem[] {
-  return readJson<ContestScheduleItem[]>(KEYS.contestSchedule, []);
-}
-
-export function saveContestSchedule(items: ContestScheduleItem[]): void {
-  writeJson(KEYS.contestSchedule, items);
-}
-
-export function loadContestHistory(): ContestHistoryItem[] {
-  return readJson<ContestHistoryItem[]>(KEYS.contestHistory, []);
-}
-
-export function saveContestHistory(items: ContestHistoryItem[]): void {
-  writeJson(KEYS.contestHistory, items);
 }
 
 /** 마감일 가까운 순으로 정렬한다 (마감일 없는 항목은 맨 뒤) */

@@ -1,8 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FIELD, NOTE, PRIMARY } from "@/components/ui";
-import { ASKS, buildDesignPrompt, buildPrompt, firstDraft, MODES, type Ask, type PromptSource } from "@/lib/benchmark-prompt";
+import { FIELD, NOTE, PRIMARY, SECONDARY, SMALL } from "@/components/ui";
+import { ASKS, buildApplyPrompt, buildDesignPrompt, buildPrompt, firstDraft, MODES, type Ask, type PromptSource } from "@/lib/benchmark-prompt";
+import { newId } from "@/lib/browser-store";
+import { kstToday } from "@/lib/format";
+import { introStore, promptStore } from "@/lib/workspace-store";
 import { usePromptMode } from "./prompt-mode";
 
 const LABEL = "flex flex-col gap-1 text-sm font-semibold";
@@ -13,10 +16,17 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
   const [off, setOff] = useState<Ask[]>([]); // 끈 항목만 기억해서 종류를 오가도 고른 것이 남는다
   const asks = all.filter((a) => !off.includes(a));
   const [draft, setDraft] = useState(() => firstDraft(source));
+  const [application, setApplication] = useState({ work: source.kind === "idea" ? source.subject : "", intro: "" });
+  const intros = introStore.useValue() ?? [];
   const [condition, setCondition] = useState("");
   const [result, setResult] = useState<{ prompt: string; ok: boolean } | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const prompt = mode === "design" ? buildDesignPrompt(source, asks, draft, condition) : buildPrompt(source, asks, condition);
+  const prompt =
+    mode === "design"
+      ? buildDesignPrompt(source, asks, draft, condition)
+      : mode === "apply"
+        ? buildApplyPrompt(source, asks, application, condition)
+        : buildPrompt(source, asks, condition);
   // 복사한 뒤 내용이 바뀌면 "복사했습니다"를 지운다
   const status = result?.prompt !== prompt ? "" : result.ok ? "copied" : "failed";
 
@@ -69,6 +79,44 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
           </label>
         </>
       )}
+      {mode === "apply" && (
+        <>
+          <p className={NOTE}>아는 만큼만 적으세요. 다른 사람이 만든 글은 빼고, 불편 문장만 참고로 넣습니다.</p>
+          <label className={LABEL}>
+            내가 낼 것
+            <textarea
+              value={application.work}
+              onChange={(e) => setApplication({ ...application, work: e.target.value })}
+              maxLength={2000}
+              rows={3}
+              placeholder="예: 근무표 사진을 가족과 함께 보는 달력으로 바꿔 주는 앱"
+              className={`${FIELD} font-normal`}
+            />
+          </label>
+          <div>
+            <label className={LABEL}>
+              내 소개
+              <textarea
+                value={application.intro}
+                onChange={(e) => setApplication({ ...application, intro: e.target.value })}
+                maxLength={3000}
+                rows={3}
+                placeholder="예: 생활 속 불편을 앱으로 푸는 1인 개발자"
+                className={`${FIELD} font-normal`}
+              />
+            </label>
+            {intros.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {intros.map((x) => (
+                  <button key={x.id} type="button" onClick={() => setApplication({ ...application, intro: x.text })} className={SMALL}>
+                    {x.name} 넣기
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
       <fieldset>
         <legend className="text-sm font-semibold">AI에게 물어볼 것</legend>
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
@@ -92,7 +140,7 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
           value={condition}
           onChange={(e) => setCondition(e.target.value)}
           maxLength={300}
-          placeholder={mode === "design" ? "예: 혼자 개발, Next.js와 Supabase, 한 달" : "예: 혼자 개발, 웹으로, 한 달 안에 첫 버전"}
+          placeholder={mode === "apply" ? "예: A4 두 장 안, 존댓말" : mode === "design" ? "예: 혼자 개발, Next.js와 Supabase, 한 달" : "예: 혼자 개발, 웹으로, 한 달 안에 첫 버전"}
           className={`${FIELD} font-normal`}
         />
       </label>
@@ -111,6 +159,36 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         aria-label="AI에게 시킬 말"
         className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm leading-relaxed"
       />
+      <SaveForm key={mode} text={prompt} suggested={`${source.subject.split("\n")[0].slice(0, 30)} · ${MODES[mode].label}`} />
     </div>
+  );
+}
+
+/** 만든 프롬프트에 이름을 붙여 아래 '저장한 프롬프트'에 넣는다 */
+function SaveForm({ text, suggested }: { text: string; suggested: string }) {
+  const [name, setName] = useState(suggested);
+  const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
+  const done = result?.text === text ? result : null; // 내용을 고치면 다시 저장할 수 있다
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const saved = { id: newId(), name: name.trim() || suggested, text, createdAt: kstToday() };
+        setResult({ text, ok: promptStore.set([saved, ...promptStore.get()]) });
+      }}
+    >
+      <label className={LABEL}>
+        이름을 붙여 저장하기
+        <span className="flex gap-2">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={`min-w-0 flex-1 ${FIELD} font-normal`} />
+          <button disabled={done?.ok} className={`shrink-0 ${SECONDARY} disabled:opacity-60`}>
+            {done?.ok ? "저장했어요" : "저장"}
+          </button>
+        </span>
+      </label>
+      <p role="status" className="mt-1 text-xs text-muted empty:hidden">
+        {done && (done.ok ? "아래 ‘저장한 프롬프트’에서 다시 열 수 있어요." : "이 브라우저에 저장할 자리가 없어요. 창을 닫으면 사라지니 복사해 두세요.")}
+      </p>
+    </form>
   );
 }

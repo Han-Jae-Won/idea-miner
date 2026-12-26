@@ -12,7 +12,11 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/lib/collect.ts` | Supabase 저장, 증분 수집 로직 |
 | `scripts/backfill.ts` | 전체 백필 (1페이지~마지막 페이지 → 본문), 끊겨도 이어하기 |
 | `src/app/api/cron/collect` | Vercel Cron이 매일 07:00(KST) 호출 → 새 글 수집, 최근 7일 글 조회수 갱신 |
-| `src/app/` | 홈(오늘 할 일·빠른 실행), 비밀번호 잠금 |
+| `src/app/` | 홈(파미가 권하는 할 일 하나·오늘 할 일·바로 가기), 비밀번호 잠금 |
+| `src/lib/routes.ts` | 이동할 곳의 목록. 메뉴·홈·빠른 찾기·도움말이 모두 여기서 이름과 주소를 가져다 씀. 화면이 없는 링크가 있으면 `routes.test.ts`가 실패함 |
+| `src/lib/browser-store.ts` | 이 기기의 브라우저에만 적어 두는 저장칸 (오늘 할 일·신청 상태·소개 문구·저장한 프롬프트·내가 만든 것 등) |
+| `src/components/quick-find.tsx` | 화면 맨 위의 빠른 찾기(Ctrl+K). `src/app/api/find`로 공모전·외주·아이디어·불편을 찾음 |
+| `src/app/works` | 내가 만든 것: 앱·웹 주소와 무엇에서 시작했는지 적어 두는 목록 |
 | `src/app/articles` | 글 찾기: 글 목록(검색·분야·플랫폼·태그 필터)과 상세 화면 |
 | `src/lib/classify.ts` | 규칙(키워드) 기반 분류: 글 종류·분야·플랫폼 |
 | `src/app/trends` | 아이디어 발굴 차트(관심도 × 최근 글 수), 월별 추이, 분야별 비중 변화, 분야×플랫폼 빈 칸 |
@@ -21,8 +25,8 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/topics` | 주제 뽑기: 누를 때마다 한 줄 주제 5개를 보여 줌. 준비해 둔 문장 재료(`src/lib/topic-parts.ts`)를 이어 붙이되 모인 글이 이미 하는 조합은 뒤로 미루고, 하나는 외주 공고에서 되풀이되는 시스템으로 채움 (계산은 `src/lib/topics.ts`, AI를 부르지 않음) |
 | `src/app/news` | 뉴스: 정책브리핑 정책뉴스에서 풀 문제·바뀌는 제도·지원·열린 데이터를 말한 문장을 골라 보여 줌 (고르는 규칙은 `src/lib/news.ts`) |
 | `src/app/ideas` | 내 아이디어 노트. 적은 낱말이 겹치는 사이드프로젝트 글을 찾아 줌 (`similar_articles` 함수) |
-| `src/app/prompt` | AI 프롬프트: 기존 서비스 벤치마킹·차별점·아이디어를 묻는 글, 또는 주제·아이디어·상세 요구사항을 적어 서비스 설계를 맡기는 글(`?mode=design`)을 모은 자료와 함께 만들어 줌. 복사해서 쓰는 AI에 붙여 넣는 방식이라 AI를 직접 부르지 않음 (문구는 `src/lib/benchmark-prompt.ts`) |
-| `src/app/help` | 도움말 센터: 화면별 안내·낱말 풀이·자주 묻는 질문과 검색 (글은 `src/lib/help-guide.ts`). 화면 곳곳의 풍선 도움말은 `src/components/help-tip.tsx`로 붙이고 짧은 글은 `src/lib/help.ts`에 둠 |
+| `src/app/prompt` | AI 프롬프트: 기존 서비스 벤치마킹·차별점·아이디어를 묻는 글, 또는 주제·아이디어·상세 요구사항을 적어 서비스 설계를 맡기는 글(`?mode=design`), 공모전·외주 공고에 낼 신청 글을 맡기는 글(`?mode=apply`)을 모은 자료와 함께 만들어 줌. 복사해서 쓰는 AI에 붙여 넣는 방식이라 AI를 직접 부르지 않음 (문구는 `src/lib/benchmark-prompt.ts`) |
+| `src/app/help` | 도움말 센터: 화면별 안내·낱말 풀이·자주 묻는 질문과 검색 (글은 `src/lib/help-guide.ts`). 화면 곳곳의 풍선 도움말은 `src/components/help-tip.tsx`로 붙이고 짧은 글은 `src/lib/help.ts`에 둠 (화면 설명은 `src/lib/pami.ts`에서 가져옴) |
 | `src/lib/pami.ts` | 설명하는 캐릭터 파미가 화면마다 하는 말. 그림은 `src/components/pami.tsx`, 말풍선은 `src/components/guide.tsx` |
 | `src/app/saved` | 저장한 글(메모 포함)·외주 공고·공모전 모아보기 (글은 상세 화면에서, 외주·공모전은 목록의 버튼으로 저장) |
 | `src/app/contests` | 접수 중인 공모전 목록 (데이터는 [contest-crawler](https://github.com/Han-Jae-Won/contest-crawler)가 매일 수집). 제목이 비슷하고 마감일이 하루 이내인 글은 한 건으로 묶음 |
@@ -104,6 +108,11 @@ apksigner sign --ks idea-miner.keystore --out idea-miner.apk app-release.apk
 ```
 
 웹 주소가 바뀌면 `MainActivity.java`의 `HOME`을 고치고 다시 만들어야 합니다.
+
+## 자동 점검
+
+PR을 올리면 Actions > web-ci 가 린트·테스트·빌드를 확인합니다. `src` 아래에 `*.test.ts`를 새로 만들면 저절로 함께 돕니다.
+실패한 PR을 합치지 못하게 막으려면 Settings > Branches 에서 `main` 규칙을 만들고 `check`를 필수 점검으로 고릅니다.
 
 ## 로컬 실행
 

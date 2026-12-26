@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { FIELD, PRIMARY, SECONDARY } from "@/components/ui";
+import { createStore, newId } from "@/lib/browser-store";
 
 export type StickyPain = { id: number; title: string; text: string };
 type GroupState = {
@@ -9,7 +10,6 @@ type GroupState = {
   assign: Record<string, string>; // painKey -> groupId
 };
 
-const KEY = "idea-miner:pain-groups:v1";
 const DEFAULT_STATE: GroupState = {
   groups: [
     { id: "unsorted", name: "미분류" },
@@ -18,46 +18,27 @@ const DEFAULT_STATE: GroupState = {
   ],
   assign: {},
 };
-const subscribeNoop = () => () => {};
-
-function readState(): GroupState {
-  if (typeof window === "undefined") return DEFAULT_STATE;
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as GroupState) : DEFAULT_STATE;
-  } catch {
-    return DEFAULT_STATE;
-  }
-}
-
-function writeState(s: GroupState) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {}
-}
+const store = createStore<GroupState>("idea-miner:pain-groups:v1", (saved) => {
+  const v = saved as GroupState | undefined;
+  return v && Array.isArray(v.groups) && v.assign ? v : DEFAULT_STATE;
+});
 
 /** 미로(Miro) 스타일 붙임쪽지 보드: 불편 쪽지를 끌어다 비슷한 것끼리 묶고 묶음 이름을 붙인다 */
 export function PainBoard({ notes }: { notes: StickyPain[] }) {
-  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const [open, setOpen] = useState(false);
-  const [local, setLocal] = useState<GroupState | null>(null);
   const [newGroup, setNewGroup] = useState("");
   const [dragging, setDragging] = useState<string | null>(null);
 
-  const state = local ?? (mounted ? readState() : DEFAULT_STATE);
+  const state = store.useValue() ?? DEFAULT_STATE;
 
-  const save = (next: GroupState) => {
-    writeState(next);
-    setLocal(next);
-  };
+  const save = store.set;
 
   const addGroup = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newGroup.trim()) return;
     save({
       ...state,
-      groups: [...state.groups, { id: `g-${Date.now().toString(36)}`, name: newGroup.trim() }],
+      groups: [...state.groups, { id: newId(), name: newGroup.trim() }],
     });
     setNewGroup("");
   };
