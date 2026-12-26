@@ -16,7 +16,7 @@ const DEFAULT_WORK = "build"; // 아이디어 찾기에는 새로 만드는 일�
 
 const WORK_HELP: Record<string, TipId> = { build: "build", maintain: "maintain", plan: "plan" };
 
-type Search = { q?: string; work?: string; topic?: string; status?: string; page?: string };
+type Search = { q?: string; work?: string; topic?: string; status?: string; sort?: string; saved?: string; page?: string };
 
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
@@ -24,7 +24,9 @@ function one(v: string | string[] | undefined): string {
 
 function href(base: Search, patch: Search) {
   const p = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...base, ...patch })) if (v && !(k === "work" && v === DEFAULT_WORK)) p.set(k, v);
+  for (const [k, v] of Object.entries({ ...base, ...patch })) {
+    if (v && !(k === "work" && v === DEFAULT_WORK) && !(k === "sort" && v === "deadline")) p.set(k, v);
+  }
   const s = p.toString();
   return s ? `/bids?${s}` : "/bids";
 }
@@ -35,16 +37,22 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
   const work = one(sp.work) === "all" || Object.hasOwn(WORK_LABEL, one(sp.work)) ? one(sp.work) : DEFAULT_WORK;
   const topic = Object.hasOwn(TOPICS, one(sp.topic)) ? one(sp.topic) : "";
   const status = one(sp.status) === "all" ? "all" : ""; // 기본은 접수 중만
+  const sort = one(sp.sort) === "new" ? "new" : "deadline"; // 기본은 마감 가까운 순
+  const savedOnly = one(sp.saved) === "1";
   const page = Math.max(1, Math.floor(Number(one(sp.page))) || 1);
   const now = new Date();
 
   let query = db()
     .from("bids")
-    .select(`${BID_COLUMNS},saved_bids(bid_id)`, { count: "exact" })
-    .or("notice_kind.is.null,notice_kind.not.like.*취소*")
-    .order("notice_at", { ascending: false, nullsFirst: false })
-    .order("id", { ascending: false })
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+    .select(savedOnly ? `${BID_COLUMNS},saved_bids!inner(bid_id)` : `${BID_COLUMNS},saved_bids(bid_id)`, { count: "exact" })
+    .or("notice_kind.is.null,notice_kind.not.like.*취소*");
+  if (sort === "deadline") {
+    query = query.order("close_at", { ascending: true, nullsFirst: false }).order("notice_at", { ascending: false, nullsFirst: false });
+  } else {
+    query = query.order("notice_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false });
+  }
+  query = query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+
   if (!status) {
     const since = new Date(now.getTime() - OPEN_DAYS_WITHOUT_CLOSE * 86_400_000).toISOString();
     query = query.or(`close_at.gt.${now.toISOString()},and(close_at.is.null,notice_at.gt.${since})`);
@@ -69,32 +77,40 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
   const workCount = (w: string) => counts.filter((c) => c.facet === "work" && (w === "all" || c.name === w)).reduce((s, c) => s + Number(c.cnt), 0);
   const topics = counts.filter((c) => c.facet === "topic").sort((a, b) => Number(b.cnt) - Number(a.cnt));
   const run = last.data?.value as BidState | undefined;
-  const base: Search = { q, work, topic, status };
+  const base: Search = { q, work, topic, status, sort, saved: savedOnly ? "1" : "" };
 
   return (
     <Page>
       <PageTitle title="외주 공고" guide="bids" count={`${count.toLocaleString()}건`}>
-        제목을 누르면 원래 공고가 열립니다.
+        제목을 누르면 원래 공고가 열립니다. 마감이 가까운 순서로 정렬됩니다.
       </PageTitle>
       <div className="mt-4 space-y-3">
-        <SearchForm action="/bids" q={q} placeholder="공고명·기관 검색" hidden={{ work: work === DEFAULT_WORK ? "" : work, topic, status }} />
+        <SearchForm
+          action="/bids"
+          q={q}
+          placeholder="공고명·기관 검색"
+          hidden={{ work: work === DEFAULT_WORK ? "" : work, topic, status, sort: sort === "deadline" ? "" : sort, saved: savedOnly ? "1" : "" }}
+        />
         <ChipRow label="일 종류">
           {[...Object.keys(WORK_LABEL), "all"].map((w) => (
-            <Chip key={w} href={href(base, { work: w })} on={work === w} count={workCount(w)} help={WORK_HELP[w]}>
+            <Chip key={w} href={href(base, { work: w, page: "" })} on={work === w} count={workCount(w)} help={WORK_HELP[w]}>
               {w === "all" ? "전체" : WORK_LABEL[w as Work]}
             </Chip>
           ))}
+          <Chip href={href(base, { saved: savedOnly ? "" : "1", page: "" })} on={savedOnly}>
+            ★ 관심만
+          </Chip>
         </ChipRow>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <FilterSelect
             label="분야"
             value={topic}
             options={[
-              { value: "", label: "모든 분야", href: href(base, { topic: "" }) },
+              { value: "", label: "모든 분야", href: href(base, { topic: "", page: "" }) },
               ...(topic && !topics.some((t) => t.name === topic) ? [{ name: topic, cnt: 0 }] : []).concat(topics).map((t) => ({
                 value: t.name,
                 label: `${t.name} (${Number(t.cnt).toLocaleString()})`,
-                href: href(base, { topic: t.name }),
+                href: href(base, { topic: t.name, page: "" }),
               })),
             ]}
           />
@@ -102,8 +118,16 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
             label="접수 상태"
             value={status}
             options={[
-              { value: "", label: "접수 중", href: href(base, { status: "" }) },
-              { value: "all", label: "지난 공고 포함", href: href(base, { status: "all" }) },
+              { value: "", label: "접수 중", href: href(base, { status: "", page: "" }) },
+              { value: "all", label: "지난 공고 포함", href: href(base, { status: "all", page: "" }) },
+            ]}
+          />
+          <FilterSelect
+            label="정렬"
+            value={sort}
+            options={[
+              { value: "deadline", label: "마감 가까운 순", href: href(base, { sort: "deadline", page: "" }) },
+              { value: "new", label: "최근 게시순", href: href(base, { sort: "new", page: "" }) },
             ]}
           />
         </div>
@@ -111,11 +135,13 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
 
       <ul className={`mt-2 ${LIST}`}>
         {rows.map((b) => (
-          <BidItem key={b.id} bid={b} saved={b.saved_bids !== null} now={now} showWork={work === "all"} />
+          <BidItem key={b.id} bid={b} saved={savedOnly || b.saved_bids !== null} now={now} showWork={work === "all"} />
         ))}
       </ul>
       {rows.length === 0 && (
-        <Empty action={q || topic ? { href: href({ work, status }, {}), label: "조건 지우기" } : undefined}>{run ? "조건에 맞는 공고가 없습니다." : "아직 수집한 공고가 없습니다."}</Empty>
+        <Empty action={q || topic || savedOnly ? { href: href({ work, status, sort }, {}), label: "조건 지우기" } : undefined}>
+          {savedOnly ? "관심 표시한 외주 공고가 없습니다." : run ? "조건에 맞는 공고가 없습니다." : "아직 수집한 공고가 없습니다."}
+        </Empty>
       )}
 
       <Pager page={page} lastPage={lastPage} href={(n) => href(base, { page: String(n) })} />

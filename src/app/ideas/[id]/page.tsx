@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format";
 import { ideaTerms } from "@/lib/ideas";
 import { articleHref } from "@/lib/path";
 import { deleteIdea, updateIdea } from "../actions";
+import { IdeaWorkbench } from "./idea-workbench";
 
 export const metadata: Metadata = { title: "아이디어 · idea-miner" };
 
@@ -29,7 +30,7 @@ export default async function IdeaPage({ params }: PageProps<"/ideas/[id]">) {
 
   return (
     <Page>
-      <BackLink href="/ideas">아이디어 노트</BackLink>
+      <BackLink href="/ideas">아이디어</BackLink>
       <PageTitle title="아이디어" guide="idea" count={`${formatDate(idea.created_at)} 작성`} />
       <form action={updateIdea} className="mt-3 flex flex-col gap-2">
         <input type="hidden" name="id" value={id} />
@@ -55,6 +56,8 @@ export default async function IdeaPage({ params }: PageProps<"/ideas/[id]">) {
           만들 계획 짜기
         </Link>
       </div>
+
+      <IdeaWorkbench id={id} body={body} />
 
       <section className="mt-8">
         <h2 className="font-semibold">이미 올라온 비슷한 글</h2>

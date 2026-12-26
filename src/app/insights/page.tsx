@@ -104,14 +104,14 @@ export default async function InsightsPage() {
   const mine = [
     ...((ideas.data ?? []) as { id: number; body: string }[]).map((i) => ({
       key: `i${i.id}`,
-      kind: "노트",
+      kind: "아이디어",
       text: i.body,
       href: `/ideas/${i.id}`,
       topics: classify({ title: i.body }).topics,
     })),
     ...((saved.data ?? []) as unknown as { article_id: number; memo: string; articles: { title: string; topics: string[] } }[]).map((s) => ({
       key: `s${s.article_id}`,
-      kind: "저장",
+      kind: "저장함",
       text: s.memo || s.articles.title,
       href: articleHref(s.article_id, HERE),
       topics: s.articles.topics,
@@ -422,6 +422,16 @@ function TopicCard({ t }: { t: TopicInsight }) {
             공고 {t.bids.length}건
           </Link>
         )}
+        <Link
+          href={`/ideas?draft=${encodeURIComponent(
+            [`[${t.topic}] 분야 아이디어`, pain && `불편: ${pain.pains[0]}`, bid && `관련 외주: ${bid.title}`, contest && `관련 공모전: ${contest.title}`]
+              .filter(Boolean)
+              .join("\n"),
+          )}`}
+          className={LINK}
+        >
+          아이디어로 옮기기 →
+        </Link>
       </p>
     </li>
   );

@@ -111,13 +111,13 @@ function Card({ label, line, who, note, keptId, children }: { label: string; lin
       <div role="group" aria-label={`${line} 버튼`} className="mt-3 flex gap-2">
         {keptId ? (
           <Link href={`/ideas/${keptId}`} className={SECONDARY}>
-            <LinkPending>★ 노트에서 보기</LinkPending>
+            <LinkPending>★ 아이디어에서 보기</LinkPending>
           </Link>
         ) : (
           <form action={keepTopic}>
             <input type="hidden" name="body" value={note} />
             <SubmitButton pendingText="담는 중…" help="keep" className={SECONDARY}>
-              ☆ 노트에 담기
+              ☆ 아이디어에 담기
             </SubmitButton>
           </form>
         )}

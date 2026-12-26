@@ -43,8 +43,8 @@ public class MainActivityTest {
 
             js(scenario, "navigator.clipboard.writeText('복사 확인').then(() => { window.copied = true; })");
             waitFor(scenario, "window.copied === true");
-            scenario.onActivity(a -> assertEquals("복사 확인", a.getSystemService(ClipboardManager.class)
-                    .getPrimaryClip().getItemAt(0).getText().toString()));
+            String copied = waitForClipboard(scenario, "복사 확인");
+            assertEquals("복사 확인", copied);
 
             IntentFilter okky = new IntentFilter(Intent.ACTION_VIEW);
             okky.addDataScheme("https");
@@ -56,13 +56,34 @@ public class MainActivityTest {
             // 스크립트로 누른 새 창 링크는 팝업으로 막힐 수 있어, 화면을 덮는 링크를 만들어 손가락처럼 누른다
             js(scenario, "(() => { const a = document.createElement('a'); a.href = 'https://okky.kr/articles/1';"
                     + " a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'okky';"
-                    + " a.style.cssText = 'position:fixed;inset:0;z-index:999'; document.body.append(a); })()");
-            Thread.sleep(1000);
-            tapCenter(inst, scenario);
-            for (int i = 0; i < 50 && monitor.getHits() == 0; i++) Thread.sleep(200);
+                    + " a.style.cssText = 'position:fixed;inset:0;z-index:999'; document.body.append(a);"
+                    + " requestAnimationFrame(() => requestAnimationFrame(() => { window.linkReady = true; })); })()");
+            waitFor(scenario, "window.linkReady === true");
+            for (int attempt = 0; attempt < 3 && monitor.getHits() == 0; attempt++) {
+                tapCenter(inst, scenario);
+                for (int i = 0; i < 20 && monitor.getHits() == 0; i++) Thread.sleep(200);
+            }
             assertEquals(1, monitor.getHits());
             assertEquals("\"idea-miner-alpha.vercel.app\"", js(scenario, "location.hostname"));
         }
+    }
+
+    private static String waitForClipboard(ActivityScenario<MainActivity> scenario, String expected) throws Exception {
+        String last = null;
+        for (int i = 0; i < 50; i++) {
+            String[] holder = new String[1];
+            scenario.onActivity(a -> {
+                ClipboardManager cm = a.getSystemService(ClipboardManager.class);
+                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence text = cm.getPrimaryClip().getItemAt(0).getText();
+                    holder[0] = text == null ? null : text.toString();
+                }
+            });
+            last = holder[0];
+            if (expected.equals(last)) return last;
+            Thread.sleep(150);
+        }
+        return last;
     }
 
     private static void tapCenter(Instrumentation inst, ActivityScenario<MainActivity> scenario) {
