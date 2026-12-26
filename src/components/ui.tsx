@@ -106,10 +106,24 @@ export function Pager({ page, lastPage, href }: { page: number; lastPage: number
   );
 }
 
-export function Empty({ children, action }: { children: React.ReactNode; action?: { href: string; label: string } }) {
+export function Empty({
+  children,
+  action,
+  example,
+}: {
+  children: React.ReactNode;
+  action?: { href: string; label: string };
+  example?: string;
+}) {
   return (
-    <div className="py-14 text-center text-sm leading-relaxed text-muted">
+    <div className="py-12 text-center text-sm leading-relaxed text-muted">
       <p>{children}</p>
+      {example && (
+        <p className="mx-auto mt-3 max-w-md rounded-xl border border-line bg-surface/60 px-4 py-2.5 text-xs text-soft">
+          <strong className="font-semibold text-accent">파미 예시 · </strong>
+          {example}
+        </p>
+      )}
       {action && (
         <Link href={action.href} className={`mt-4 ${SECONDARY} text-foreground`}>
           {action.label}

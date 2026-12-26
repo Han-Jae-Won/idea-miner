@@ -4,6 +4,7 @@ import { safeUrl } from "@/lib/contests";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { DeadlineBadge, daysLeftFromIso } from "./deadline-badge";
 import { ItemActions } from "./item-actions";
+import { ItemStatusMemo } from "./item-status-memo";
 import { ROW } from "./ui";
 
 export const BID_COLUMNS = "id,title,agency,demand_org,budget,notice_at,close_at,url,work,topics";
@@ -37,6 +38,7 @@ export function BidItem({ bid: b, saved, now, showWork = false }: { bid: BidItem
         {b.topics.length > 0 && <span className="mt-1 block text-xs text-accent">{b.topics.join(" · ")}</span>}
       </a>
       <ItemActions title={b.title} ids={[b.id]} saved={saved} save={saveBid} unsave={unsaveBid} promptHref={`/prompt?bid=${encodeURIComponent(b.id)}`} />
+      <ItemStatusMemo kind="bid" id={b.id} title={b.title} href={`/bids?q=${encodeURIComponent(b.title)}`} />
     </li>
   );
 }

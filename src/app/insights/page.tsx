@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { HelpTip, TermTip } from "@/components/help-tip";
+import { IdeaCandidateCard } from "@/components/idea-candidate-card";
 import { Chip, ChipRow, LINK, LIST, NOTE as NOTE_TEXT, Page, PageTitle, ROW } from "@/components/ui";
 import { formatWon } from "@/lib/bids";
 import { classify } from "@/lib/classify";
@@ -360,6 +361,11 @@ export default async function InsightsPage() {
           </p>
         )}
       </section>
+
+      <IdeaCandidateCard
+        topics={topics.map((t) => t.topic)}
+        pains={[...new Set(painPosts.flatMap((p) => p.pains))].slice(0, 30)}
+      />
 
       <p className="mt-10 text-xs leading-relaxed text-muted">
         컴퓨터가 낱말로 나눈 분야라 틀린 것도 섞여 있습니다. 외주 공고는 {oldestBid ? `${formatDate(oldestBid)} 이후 것만 모였고, ` : ""}공공기관의 수요만 보여 줍니다. 관리하거나 고치는 공고는 계산에서 뺐습니다.
