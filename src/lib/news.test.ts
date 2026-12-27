@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addDays, kstDay } from "./collect-news";
 import { parsePolicyNews } from "./korea/client";
-import { extractClues, plainText, toNewsRow, usDateToIso } from "./news";
+import { applyKind, extractClues, plainText, toNewsRow, usDateToIso } from "./news";
 
 const xml = (items: string, code = "0") => `<?xml version="1.0"?><response><header><resultCode>${code}</resultCode><resultMsg>NORMAL</resultMsg></header><body>${items}<totalCount>1</totalCount></body></response>`;
 const ITEM = `<NewsItem><NewsItemId>148900001</NewsItemId><ContentsStatus>I</ContentsStatus><ApproveDate>12/24/2026 09:30:00</ApproveDate>
@@ -66,4 +66,22 @@ test("날짜는 KST로 다룬다", () => {
   assert.equal(kstDay(new Date("2026-12-24T15:30:00Z")), "20261225");
   assert.equal(addDays("20270101", -1), "20261231");
   assert.equal(addDays("20270227", 2), "20270301");
+});
+
+test("공모·외주와 닿는 소식만 고른다 (실제 제목)", () => {
+  const kind = (title: string, subtitle = "") => applyKind({ title, subtitle });
+  assert.equal(kind("지역경제 살리는 '마을기업' 육성…신규 기업에 5000만 원 지원", "이달 공모, 내년 3월 최종 지정"), "contest");
+  assert.equal(kind("'모두의 AI' 정책 브랜드명·슬로건, 국민이 직접 만든다", "11월 6일까지 공모"), "contest");
+  assert.equal(kind("내년 창업지원 예산 4조 6943억 원 '역대 최대'"), "contest");
+  assert.equal(kind("담합 시정명령 10년 내 두 번 받으면 입찰참가 제한요청 대상"), "bid");
+  assert.equal(kind("공정위, 설 앞두고 미지급 하도급대금 해결센터 전국 15곳 운영"), "bid");
+  for (const [title, subtitle] of [
+    ["내년 농식품 바우처 지원금 평균 25% 증액", "21일부터 접수"],
+    ["최대 5만 수용 스포츠·공연 '돔구장' 만든다…후보지 공모", ""],
+    ["'문화선도산단' 내년 4곳 추가 선정", "내년 2월 4일까지 공모"],
+    ["햇빛소득마을 확산 앞장선 지방정부에 특별교부세 100억 원 지원", "1·2차 공모로 528개 마을 선정"],
+    ["읍·면·동장 선발에 주민 직접 참여", "지방정부별 공모형·개방형 모집"],
+    ["이 대통령 \"창업 사회로의 전환 필수적\"", ""],
+    ["정보공개 비공개 기준 구체화", "감사·연구용역 등 사전공표 대상 확대"],
+  ]) assert.equal(kind(title, subtitle), null, title);
 });

@@ -27,6 +27,8 @@ const tips = {
 
   // 홈의 구역
   today: { title: "오늘 할 일", text: "직접 적거나, 다른 화면에서 ‘+ 오늘 할 일’을 눌러 넣어요. 끝낸 것은 다음 날 사라져요.", to: "home" },
+  schedule: { title: "신청 준비 일정", text: "관심 표시한 공고의 마감일에서 거꾸로 세어, 지금 할 준비를 하나씩 알려 줘요. 늦은 것은 오늘로 당겨요.", to: "home" },
+  applyNews: { title: "공모·외주 소식", text: "최근 30일 정부 뉴스 중 공모, 창업, 외주와 닿는 것만 3건까지 골랐어요. 모집이 끝난 소식도 있어요.", to: "home" },
   quick: { title: "바로 가기", text: "자주 쓰는 화면으로 바로 가요.", to: "home" },
 
   // 분야별 신호와 숫자
@@ -49,7 +51,7 @@ const tips = {
   copyLink: { title: "링크 복사", text: "주소를 복사해요. 메신저나 메모에 붙여 넣으세요.", to: "contests" },
   toPrompt: { title: "AI에게 시킬 말", text: "이 내용으로 AI에 붙여 넣을 질문을 써 줘요.", to: "prompt" },
   toApply: { title: "신청 글 쓰기", text: "이 공고에 낼 글의 초안을 AI에게 맡길 질문을 써 줘요.", to: "prompt" },
-  intro: { title: "내 소개 문구", text: "신청할 때마다 쓰는 소개를 적어 두고 한 번 눌러 복사해요.", to: "contests" },
+  intro: { title: "자주 쓰는 문장", text: "자기소개나 기획 이유처럼 신청할 때마다 쓰는 문장을 적어 두고 한 번 눌러 복사해요.", to: "prompt" },
   keep: { title: "아이디어에 담기", text: "이 주제를 아이디어에 적어 둬요.", to: "ideas" },
   redraw: { title: "다시 뽑기", text: "새 주제를 보여 줘요. ← 이전을 누르면 돌아와요.", to: "topics" },
   research: { title: "비슷한 서비스 찾기", text: "이미 나온 서비스와 무엇이 다를지 AI에게 물어봐요.", to: "prompt" },

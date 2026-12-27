@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CopyTextButton } from "@/components/copy-text-button";
-import { ExampleCards } from "@/components/example-cards";
-import { BackLink, Page, PageTitle, SECONDARY } from "@/components/ui";
+import { BackLink, LINK, Page, PageTitle, SECONDARY } from "@/components/ui";
 import { TOPICS } from "@/lib/classify";
 import type { PromptSource } from "@/lib/benchmark-prompt";
 import { db } from "@/lib/db";
 import { PROMPT_PRESETS } from "@/lib/prompt-presets";
 import { bidSource, contestSource, ideaSource, newsSource, postSource, topicSource } from "@/lib/prompt-source";
+import { PhraseBook } from "./phrase-book";
 import { PromptBuilder } from "./prompt-builder";
 import { ModeTabs } from "./prompt-mode";
+import { PromptStart } from "./prompt-start";
 import { SavedPrompts } from "./saved-prompts";
 import { TargetPicker } from "./target-picker";
 
@@ -77,12 +78,16 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
       <PageTitle title="AI에게 시킬 말" guide="prompt">
         만든 글을 복사해서 ChatGPT, Claude, Gemini 같은 AI에 붙여 넣으세요.
       </PageTitle>
+      <a href="#phrases" className={`inline-flex min-h-11 items-center text-sm ${LINK}`}>
+        자주 쓰는 문장 복사하기 ↓
+      </a>
       <ModeTabs />
 
       {!source && (
         <>
+          <PromptStart />
+          <h2 className="mt-6 text-lg font-bold">내 아이디어로 만들기</h2>
           {picker}
-          <ExampleCards />
         </>
       )}
       {source && (
@@ -99,6 +104,7 @@ export default async function PromptPage({ searchParams }: PageProps<"/prompt">)
         </>
       )}
 
+      <PhraseBook />
       <SavedPrompts />
 
       <section className="mt-10 border-t border-line pt-6">

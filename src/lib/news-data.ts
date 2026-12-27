@@ -2,7 +2,7 @@ import type { NewsItemRow } from "@/components/news-item";
 import { TOPICS } from "./classify";
 import type { NewsState } from "./collect-news";
 import { db } from "./db";
-import { CLUE_LABEL, type ClueKind } from "./news";
+import { applyKind, CLUE_LABEL, type ApplyKind, type ClueKind, type NewsRow } from "./news";
 import { likePattern } from "./search-params";
 
 /**
@@ -81,4 +81,25 @@ export async function loadNewsPageData(input: NewsQuery): Promise<NewsPageData> 
     savedCount,
     run: last.data?.value as NewsState | undefined,
   };
+}
+
+const APPLY_DAYS = 30;
+const APPLY_MAX = 3;
+export type ApplyNewsRow = Pick<NewsRow, "id" | "title" | "subtitle" | "url" | "published_at"> & { kind: ApplyKind };
+
+/** 홈 카드에 보일, 공모·외주와 닿는 최근 소식 몇 건. 이미 모은 뉴스에서 고르기만 하고, 읽지 못하면 홈을 막지 않고 비운다 */
+export async function loadApplyNews(now: Date): Promise<ApplyNewsRow[]> {
+  const { data } = await db()
+    .from("news")
+    .select("id,title,subtitle,url,published_at")
+    .gte("published_at", new Date(now.getTime() - APPLY_DAYS * 86_400_000).toISOString())
+    .order("published_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(LIMIT);
+  return ((data ?? []) as Omit<ApplyNewsRow, "kind">[])
+    .flatMap((n) => {
+      const kind = applyKind(n);
+      return kind ? [{ ...n, kind }] : [];
+    })
+    .slice(0, APPLY_MAX);
 }

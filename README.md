@@ -14,7 +14,9 @@ OKKY [홍보 게시판](https://okky.kr/events/promote)의 글을 전부 모아 
 | `src/app/api/cron/collect` | Vercel Cron이 매일 07:00(KST) 호출 → 새 글 수집, 최근 7일 글 조회수 갱신 |
 | `src/app/` | 홈(파미가 권하는 할 일 하나·오늘 할 일·바로 가기), 비밀번호 잠금 |
 | `src/lib/routes.ts` | 이동할 곳의 목록. 메뉴·홈·빠른 찾기·도움말이 모두 여기서 이름과 주소를 가져다 씀. 화면이 없는 링크가 있으면 `routes.test.ts`가 실패함 |
-| `src/lib/browser-store.ts` | 이 기기의 브라우저에만 적어 두는 저장칸 (오늘 할 일·신청 상태·소개 문구·저장한 프롬프트·내가 만든 것 등) |
+| `src/lib/browser-store.ts` | 이 기기의 브라우저에만 적어 두는 저장칸 (오늘 할 일·신청 상태·준비 목록·자주 쓰는 문장·저장한 프롬프트·내가 만든 것 등) |
+| `src/lib/prep-plan.ts` | 관심 표시한 공모전·외주의 마감일에서 거꾸로 나눈 준비 일정. 홈의 오늘 할 일과 목록의 신청 준비에 나옴 |
+| `src/lib/phrases.ts` | 신청에 거듭 쓰는 문장의 종류와 틀. `/prompt`에 모아 두고 공모·외주 목록에서도 복사 |
 | `src/components/quick-find.tsx` | 화면 맨 위의 빠른 찾기(Ctrl+K). `src/app/api/find`로 공모전·외주·아이디어·불편을 찾음 |
 | `src/app/works` | 내가 만든 것: 앱·웹 주소와 무엇에서 시작했는지 적어 두는 목록 |
 | `src/app/articles` | 글 찾기: 글 목록(검색·분야·플랫폼·태그 필터)과 상세 화면 |

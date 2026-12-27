@@ -7,11 +7,11 @@ export type AppRoute = { href: string; label: string; group: RouteGroup; keyword
 
 const routes = {
   home: { href: "/", label: "홈", group: "홈", keywords: "대시보드 첫화면 오늘 할 일" },
-  contests: { href: "/contests", label: "공모", group: "공모", keywords: "공모전 대회 일정 신청 소개 문구" },
+  contests: { href: "/contests", label: "공모", group: "공모", keywords: "공모전 대회 일정 신청 소개 문구 자주 쓰는 문장" },
   bids: { href: "/bids", label: "외주", group: "공모", keywords: "외주 공고 나라장터 입찰" },
   topics: { href: "/topics", label: "주제 뽑기", group: "만들기", keywords: "랜덤 주제 아이디어 뽑기" },
   ideas: { href: "/ideas", label: "아이디어", group: "만들기", keywords: "보드 목록 평가 요약 노트" },
-  prompt: { href: "/prompt", label: "AI에게 시킬 말", group: "만들기", keywords: "프롬프트 복사 설계 조사 신청 글 저장" },
+  prompt: { href: "/prompt", label: "AI에게 시킬 말", group: "만들기", keywords: "프롬프트 복사 설계 조사 신청 글 저장 자주 쓰는 문장 자기소개 기획 이유" },
   insights: { href: "/insights", label: "노려볼 분야", group: "만들기", keywords: "통찰 분석 점수표" },
   pains: { href: "/pains", label: "불편 모음", group: "만들기", keywords: "불편 불만 문제" },
   articles: { href: "/articles", label: "글 찾기", group: "자료", keywords: "okky 사이드프로젝트 글" },

@@ -49,6 +49,7 @@ test("파미가 권할 일: 내일까지 끝나는 신청 → 할 일 → 이번
   assert.match(nextStep({ ...facts, urgent: urgent(5) }, todo, {}).say, /할 일/);
   assert.match(nextStep({ ...facts, urgent: urgent(5) }, [{ ...todo[0], doneOn: "2026-12-27" }], {}).say, /D-5/);
   assert.match(nextStep({ ...facts, urgent: urgent(0) }, [], item(1, { stage: "applied" })).say, /주제/); // 이미 낸 것은 재촉하지 않는다
+  assert.match(nextStep({ ...facts, urgent: urgent(0) }, [], item(1, { prep: ["submit"] })).say, /주제/);
   assert.match(nextStep({ ...facts, newContests: 3 }, [], item(2, { stage: "preparing" })).say, /공모전 2/);
   assert.match(nextStep({ ...facts, newContests: 3, idea: { id: 7, title: "달력" } }, [], {}).say, /3건/);
   assert.equal(nextStep({ ...facts, idea: { id: 7, title: "달력" } }, [], {}).href, "/prompt?idea=7&mode=design");

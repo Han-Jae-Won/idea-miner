@@ -1,6 +1,7 @@
 import type { Tracked } from "./activity-store";
 import { asList, createStore, newId } from "./browser-store";
 import { kstToday } from "./format";
+import type { PhraseKind } from "./phrases";
 
 /** 오늘 할 일. 공모전이나 통찰에서 넣은 것은 id 가 "contest:12" 처럼 정해져 있어 두 번 들어가지 않는다 */
 export type Todo = { id: string; text: string; href?: string; doneOn?: string };
@@ -28,8 +29,8 @@ export function toggleDone(list: Todo[], id: string, today: string = kstToday())
 export type SavedPrompt = { id: string; name: string; text: string; createdAt: string };
 export const promptStore = createStore("idea-miner:saved-prompts:v1", asList<SavedPrompt>);
 
-/** 신청할 때 되풀이해 쓰는 소개 문구 */
-export type Intro = { id: string; name: string; text: string };
+/** 신청할 때 되풀이해 쓰는 문장. 처음에는 소개 문구만 있어서 저장칸 이름이 intros 다. kind 가 없으면 자기소개 */
+export type Intro = { id: string; name: string; text: string; kind?: PhraseKind };
 export const introStore = createStore("idea-miner:intros:v1", asList<Intro>);
 
 /** 내가 만든 앱·웹과 그 시작점 */

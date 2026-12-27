@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { ITEM_STAGE_LABEL, ITEM_STAGE_ORDER, PREP_STEPS, track, trackedOf, trackedStore, type ItemRef, type ItemStage } from "@/lib/activity-store";
+import { kstToday } from "@/lib/format";
 import { itemKey } from "@/lib/item-ref";
+import { dueLabel, planSteps } from "@/lib/prep-plan";
 import { TodoToggle } from "./todo";
 import { FIELD, SMALL, SMALL_ON } from "./ui";
 
@@ -11,6 +13,8 @@ export function ItemStatusMemo(ref: ItemRef) {
   const [open, setOpen] = useState<"" | "prep" | "memo">("");
   const item = trackedOf(trackedStore.useValue() ?? {}, ref);
   const prep = item.prep ?? [];
+  const steps = PREP_STEPS[ref.kind];
+  const today = kstToday();
   const small = `w-full ${FIELD} text-sm`;
 
   return (
@@ -28,27 +32,26 @@ export function ItemStatusMemo(ref: ItemRef) {
           ))}
         </select>
         <TodoToggle id={itemKey(ref.kind, ref.id)} text={ref.title} href={item.href} />
-        {ref.kind === "contest" && (
-          <button type="button" aria-expanded={open === "prep"} onClick={() => setOpen(open === "prep" ? "" : "prep")} className={prep.length > 0 ? SMALL_ON : SMALL}>
-            신청 준비 {prep.length}/{PREP_STEPS.length}
-          </button>
-        )}
+        <button type="button" aria-expanded={open === "prep"} onClick={() => setOpen(open === "prep" ? "" : "prep")} className={prep.length > 0 ? SMALL_ON : SMALL}>
+          신청 준비 {prep.length}/{steps.length}
+        </button>
         <button type="button" aria-expanded={open === "memo"} onClick={() => setOpen(open === "memo" ? "" : "memo")} className={SMALL}>
           {item.memo || item.result || item.lesson ? "메모 보기" : "메모"}
         </button>
 
       {open === "prep" && (
         <ul aria-label="신청 준비 목록" className="w-full rounded-xl border border-line px-3 py-1">
-          {PREP_STEPS.map((s) => (
+          {planSteps(steps, prep, ref.deadline ?? null, today).map((s) => (
             <li key={s.id}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                 <input
                   type="checkbox"
-                  checked={prep.includes(s.id)}
+                  checked={s.done}
                   onChange={(e) => track(ref, { prep: e.target.checked ? [...prep, s.id] : prep.filter((x) => x !== s.id) })}
                   className="h-5 w-5 shrink-0 accent-accent-strong"
                 />
-                <span className={prep.includes(s.id) ? "text-muted line-through" : ""}>{s.label}</span>
+                <span className={`min-w-0 flex-1 ${s.done ? "text-muted line-through" : ""}`}>{s.label}</span>
+                {s.due && !s.done && <span className="shrink-0 text-xs text-muted">{dueLabel(s.due, today)}</span>}
               </label>
             </li>
           ))}

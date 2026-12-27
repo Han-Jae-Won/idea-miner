@@ -121,3 +121,21 @@ export function toNewsRow(it: PolicyItem): NewsRow | null {
   };
   return { id: it.NewsItemId, ...base, org: it.MinisterCode || null, url, published_at: published, ...newsFacts(base) };
 }
+
+/** 공모전·외주를 하는 사람과 닿는 소식의 종류 */
+export const APPLY_LABEL = { contest: "공모", bid: "외주" } as const;
+export type ApplyKind = keyof typeof APPLY_LABEL;
+
+const APPLY_RULES: Record<ApplyKind, RegExp> = {
+  contest: /공모(?!형|주|펀드)|경진대회|해커톤|창업|사업화/,
+  bid: /입찰|조달청|조달\s?시장|나라장터|하도급|납품\s?대금|프리랜서|(?<!연구)용역|(?:공공|정부)\s?(?:sw|소프트웨어)|소프트웨어\s?사업/i,
+};
+/** 지방정부나 건설사가 낼 공모, 집·공사 이야기, 회의 발언은 개인이 신청할 일이 아니다 */
+const NOT_APPLY = /대통령|지방정부에|지자체|후보지|산단|주택|택지|공사|철도|반도체|농어촌|대출|펀드/;
+
+/** 제목과 부제만 본다. 본문에는 지난 공모 이야기가 많이 섞인다 */
+export function applyKind(n: Pick<NewsRow, "title" | "subtitle">): ApplyKind | null {
+  const text = `${n.title} ${n.subtitle ?? ""}`;
+  if (NOT_APPLY.test(text)) return null;
+  return (Object.keys(APPLY_RULES) as ApplyKind[]).find((k) => APPLY_RULES[k].test(text)) ?? null;
+}

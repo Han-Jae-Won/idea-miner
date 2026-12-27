@@ -11,14 +11,26 @@ export const ITEM_STAGE_LABEL: Record<ItemStage, string> = {
 };
 export const ITEM_STAGE_ORDER: ItemStage[] = ["none", "interest", "preparing", "applied"];
 
-/** 공모전을 신청하기 전에 하나씩 확인할 기본 목록 */
-export const PREP_STEPS = [
-  { id: "rules", label: "모집 요강에서 자격과 마감 시간 확인하기" },
-  { id: "form", label: "신청서 쓰기" },
-  { id: "work", label: "제출물(기획서·작품) 만들기" },
-  { id: "papers", label: "동의서·증명서 같은 서류 챙기기" },
-  { id: "submit", label: "제출하고 접수됐는지 확인하기" },
-] as const;
+/** before: 마감 며칠 전까지 끝내면 좋은지. 준비 일정(prep-plan.ts)이 마감일에서 거꾸로 세어 날짜를 정한다 */
+export type PrepStep = { id: string; label: string; before: number };
+
+/** 신청하기 전에 하나씩 확인할 기본 목록. 외주는 공고 기간이 짧아 일주일 안으로 잡는다 */
+export const PREP_STEPS: Record<ItemKind, readonly PrepStep[]> = {
+  contest: [
+    { id: "rules", label: "모집 요강에서 자격과 마감 시간 확인하기", before: 14 },
+    { id: "form", label: "신청서 쓰기", before: 10 },
+    { id: "work", label: "제출물(기획서·작품) 만들기", before: 4 },
+    { id: "papers", label: "동의서·증명서 같은 서류 챙기기", before: 2 },
+    { id: "submit", label: "제출하고 접수됐는지 확인하기", before: 1 },
+  ],
+  bid: [
+    { id: "rules", label: "공고에서 참가 자격과 마감 시간 확인하기", before: 7 },
+    { id: "register", label: "나라장터 등록과 인증서 확인하기", before: 6 },
+    { id: "form", label: "제안서 쓰기", before: 3 },
+    { id: "papers", label: "금액 정하고 제출 서류 챙기기", before: 2 },
+    { id: "submit", label: "제출하고 접수됐는지 확인하기", before: 1 },
+  ],
+};
 
 export type TrackedItem = {
   key: string; // "contest:12", "bid:2026123"
@@ -29,7 +41,7 @@ export type TrackedItem = {
   memo: string;
   result: string;
   lesson: string;
-  /** 끝낸 PREP_STEPS 의 id */
+  /** 끝낸 준비 단계(PREP_STEPS)의 id */
   prep?: string[];
   /** YYYY-MM-DD */
   deadline?: string;
