@@ -5,6 +5,7 @@ export function ResultList<T>({
   rows,
   render,
   empty,
+  start,
   resetHref,
   page,
   lastPage,
@@ -13,6 +14,8 @@ export function ResultList<T>({
   rows: T[];
   render: (row: T) => React.ReactNode;
   empty: React.ReactNode;
+  /** 처음이라 비어 있을 때 안내 대신 보일 예시 */
+  start?: React.ReactNode;
   /** 걸어 둔 조건이 있을 때만 준다 */
   resetHref?: string;
   page: number;
@@ -22,7 +25,7 @@ export function ResultList<T>({
   return (
     <>
       <ul className={`mt-2 ${LIST}`}>{rows.map(render)}</ul>
-      {rows.length === 0 && <Empty action={resetHref ? { href: resetHref, label: "조건 지우기" } : undefined}>{empty}</Empty>}
+      {rows.length === 0 && (start || <Empty action={resetHref ? { href: resetHref, label: "조건 지우기" } : undefined}>{empty}</Empty>)}
       <Pager page={page} lastPage={lastPage} href={(n) => href({ page: String(n) })} />
     </>
   );

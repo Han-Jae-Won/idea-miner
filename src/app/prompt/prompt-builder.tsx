@@ -5,7 +5,8 @@ import { FIELD, NOTE, PRIMARY, SECONDARY, SMALL } from "@/components/ui";
 import { ASKS, buildApplyPrompt, buildDesignPrompt, buildPrompt, firstDraft, MODES, type Ask, type PromptSource } from "@/lib/benchmark-prompt";
 import { newId } from "@/lib/browser-store";
 import { kstToday } from "@/lib/format";
-import { introStore, promptStore } from "@/lib/workspace-store";
+import { phraseKind, sortPhrases, type PhraseKind } from "@/lib/phrases";
+import { introStore, promptStore, type Intro } from "@/lib/workspace-store";
 import { usePromptMode } from "./prompt-mode";
 
 const LABEL = "flex flex-col gap-1 text-sm font-semibold";
@@ -17,7 +18,8 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
   const asks = all.filter((a) => !off.includes(a));
   const [draft, setDraft] = useState(() => firstDraft(source));
   const [application, setApplication] = useState({ work: source.kind === "idea" ? source.subject : "", intro: "" });
-  const intros = introStore.useValue() ?? [];
+  const phrases = sortPhrases(introStore.useValue() ?? []);
+  const phrasesOf = (...kinds: PhraseKind[]) => phrases.filter((x) => kinds.includes(phraseKind(x)));
   const [condition, setCondition] = useState("");
   const [result, setResult] = useState<{ prompt: string; ok: boolean } | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -82,38 +84,33 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
       {mode === "apply" && (
         <>
           <p className={NOTE}>아는 만큼만 적으세요. 다른 사람이 만든 글은 빼고, 불편 문장만 참고로 넣습니다.</p>
-          <label className={LABEL}>
-            내가 낼 것
-            <textarea
-              value={application.work}
-              onChange={(e) => setApplication({ ...application, work: e.target.value })}
-              maxLength={2000}
-              rows={3}
-              placeholder="예: 근무표 사진을 가족과 함께 보는 달력으로 바꿔 주는 앱"
-              className={`${FIELD} font-normal`}
-            />
-          </label>
+          <div>
+            <label className={LABEL}>
+              내가 낼 것
+              <textarea
+                value={application.work}
+                onChange={(e) => setApplication({ ...application, work: e.target.value })}
+                maxLength={6000}
+                rows={3}
+                placeholder="예: 근무표 사진을 가족과 함께 보는 달력으로 바꿔 주는 앱"
+                className={`${FIELD} font-normal`}
+              />
+            </label>
+            <PhraseButtons phrases={phrasesOf("reason", "effect")} onPick={(text) => setApplication({ ...application, work: append(application.work, text) })} />
+          </div>
           <div>
             <label className={LABEL}>
               내 소개
               <textarea
                 value={application.intro}
                 onChange={(e) => setApplication({ ...application, intro: e.target.value })}
-                maxLength={3000}
+                maxLength={6000}
                 rows={3}
                 placeholder="예: 생활 속 불편을 앱으로 푸는 1인 개발자"
                 className={`${FIELD} font-normal`}
               />
             </label>
-            {intros.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {intros.map((x) => (
-                  <button key={x.id} type="button" onClick={() => setApplication({ ...application, intro: x.text })} className={SMALL}>
-                    {x.name} 넣기
-                  </button>
-                ))}
-              </div>
-            )}
+            <PhraseButtons phrases={phrasesOf("intro", "career")} onPick={(text) => setApplication({ ...application, intro: append(application.intro, text) })} />
           </div>
         </>
       )}
@@ -160,6 +157,23 @@ export function PromptBuilder({ source }: { source: PromptSource }) {
         className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm leading-relaxed"
       />
       <SaveForm key={mode} text={prompt} suggested={`${source.subject.split("\n")[0].slice(0, 30)} · ${MODES[mode].label}`} />
+    </div>
+  );
+}
+
+/** 적어 둔 글을 지우지 않고 뒤에 잇는다. 이미 들어 있으면 그대로 둔다 */
+const append = (now: string, text: string) => (now.includes(text) ? now : [now.trim(), text].filter(Boolean).join("\n"));
+
+/** 자주 쓰는 문장을 칸에 넣는 버튼들 */
+function PhraseButtons({ phrases, onPick }: { phrases: Intro[]; onPick: (text: string) => void }) {
+  if (phrases.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {phrases.map((x) => (
+        <button key={x.id} type="button" onClick={() => onPick(x.text)} className={SMALL}>
+          {x.name} 넣기
+        </button>
+      ))}
     </div>
   );
 }

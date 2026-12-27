@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ApplyNews } from "@/components/apply-news";
 import { ContinueSection } from "@/components/continue-section";
 import { DeadlineBadge } from "@/components/deadline-badge";
 import { Guide } from "@/components/guide";
@@ -7,14 +8,16 @@ import { HelpTip } from "@/components/help-tip";
 import { PamiNudge } from "@/components/pami-nudge";
 import { TodoList } from "@/components/todo";
 import { LINK, Page, PRIMARY, SECONDARY } from "@/components/ui";
-import { daysLeft, type ContestRow } from "@/lib/contests";
+import { daysLeft, mergeContests, type ContestRow } from "@/lib/contests";
 import { db } from "@/lib/db";
 import { formatDateTime, kstToday } from "@/lib/format";
+import { loadApplyNews } from "@/lib/news-data";
+import type { PlanSource } from "@/lib/prep-plan";
 import { HOME_QUICK_LINKS, to } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "idea-miner" };
 
-/** 홈: 파미가 권하는 할 일 하나, 오늘 할 일, 핵심 카드 3개, 이어서 보기, 바로 가기. 검색은 화면 맨 위의 빠른 찾기가 맡는다 */
+/** 홈: 파미가 권하는 할 일 하나, 오늘 할 일(준비 일정 포함), 핵심 카드 3개, 공모·외주 소식, 이어서 보기, 바로 가기. 검색은 화면 맨 위의 빠른 찾기가 맡는다 */
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
@@ -22,21 +25,34 @@ export default async function Home() {
   const todayStart = new Date(Date.parse(kstToday(now)) - 9 * 3_600_000).toISOString();
 
   const empty = { data: null, error: null, count: null };
-  const [saved, newContests, newBids, ideas, last] = await Promise.all([
+  const [saved, savedBids, newContests, newBids, ideas, last, applyNews] = await Promise.all([
     db()
       .from("saved_contests")
       .select("contests!inner(id,source,title,host,interests,target,start_date,end_date,url,first_seen_at,prize_first,prize_total)")
       .limit(1000),
+    db().from("saved_bids").select("bids!inner(id,title,close_at,notice_kind)").limit(1000),
     db().from("contests_open").select("id", { count: "exact", head: true }).gte("first_seen_at", todayStart),
     db().from("bids").select("id", { count: "exact", head: true }).gte("notice_at", todayStart),
     db().from("ideas").select("id,body,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(1),
     db().from("crawl_state").select("value").eq("key", "last_incremental").maybeSingle(),
-  ]).catch(() => [empty, empty, empty, empty, empty] as const);
+    loadApplyNews(now),
+  ]).catch(() => [empty, empty, empty, empty, empty, empty, []] as const);
 
-  const urgent = ((saved.data ?? []) as unknown as { contests: Omit<ContestRow, "d_day"> }[])
-    .map(({ contests: c }) => ({ ...c, d_day: daysLeft(c.end_date, now) }))
-    .filter((c) => c.d_day !== null && c.d_day >= 0 && c.d_day <= 7)
-    .sort((a, b) => (a.d_day ?? 99) - (b.d_day ?? 99));
+  // 여러 사이트에 올라온 같은 공모전은 목록처럼 한 건으로 본다
+  const starred = mergeContests(
+    ((saved.data ?? []) as unknown as { contests: Omit<ContestRow, "d_day"> }[])
+      .map(({ contests: c }) => ({ ...c, d_day: daysLeft(c.end_date, now) }))
+      .filter((c) => c.d_day === null || c.d_day >= 0)
+      .sort((a, b) => (a.d_day ?? 999) - (b.d_day ?? 999)),
+  );
+  const urgent = starred.filter((c) => c.d_day !== null && c.d_day <= 7);
+  const starredBids = ((savedBids.data ?? []) as unknown as { bids: { id: string; title: string; close_at: string | null; notice_kind: string | null } }[])
+    .map((r) => r.bids)
+    .filter((b) => !b.notice_kind?.includes("취소") && (!b.close_at || Date.parse(b.close_at) > now.getTime()));
+  const planSources: PlanSource[] = [
+    ...starred.map((c) => ({ kind: "contest" as const, ids: [c.id, ...c.others.map((o) => o.id)], title: c.title, deadline: c.end_date })),
+    ...starredBids.map((b) => ({ kind: "bid" as const, ids: [b.id], title: b.title, deadline: b.close_at && kstToday(new Date(b.close_at)) })),
+  ];
 
   const newContestCount = newContests.error ? 0 : (newContests.count ?? 0);
   const newBidCount = newBids.error ? 0 : (newBids.count ?? 0);
@@ -60,7 +76,7 @@ export default async function Home() {
           idea: ideaRows[0] ? { id: ideaRows[0].id, title: ideaRows[0].body.split("\n")[0] } : null,
         }}
       />
-      <TodoList />
+      <TodoList starred={planSources} />
 
       {/* 핵심 카드 3개 */}
       <section aria-label="핵심 요약" className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -106,6 +122,7 @@ export default async function Home() {
         </Link>
       </section>
 
+      <ApplyNews items={applyNews} />
       <ContinueSection />
 
       {/* 빠른 실행 버튼 */}

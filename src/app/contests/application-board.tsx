@@ -54,7 +54,7 @@ export function ApplicationBoard({ starred }: { starred: Starred[] }) {
                     </Link>
                     <p className="mt-2 flex items-center gap-2 text-xs text-muted">
                       <DeadlineBadge dDay={daysLeft(c.deadline ?? null, now)} />
-                      준비 {c.prepDone}/{PREP_STEPS.length}
+                      준비 {c.prepDone}/{PREP_STEPS.contest.length}
                     </p>
                     <div role="group" aria-label={`${c.title} 옮기기`} className="mt-1 flex flex-wrap gap-x-3 text-[13px] font-semibold text-accent">
                       {BOARD_STAGES.filter((s) => s !== stage).map((s) => (

@@ -3,13 +3,16 @@ import { BID_COLUMNS, BidItem, type BidItemRow } from "@/components/bid-item";
 import { FilterSelect } from "@/components/filter-select";
 import { IntroPanel } from "@/components/intro-panel";
 import { ResultList } from "@/components/result-list";
+import { StartExample } from "@/components/start-example";
 import { Chip, ChipRow, Page, PageTitle, SearchForm } from "@/components/ui";
 import { OPEN_DAYS_WITHOUT_CLOSE, WORK_LABEL, type Work } from "@/lib/bids";
 import { TOPICS } from "@/lib/classify";
 import type { BidState } from "@/lib/collect-bids";
 import { db } from "@/lib/db";
+import { START_EXAMPLES } from "@/lib/examples";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { TipId } from "@/lib/help";
+import { to } from "@/lib/routes";
 import { hrefMaker, likePattern, one, pageOf, pickKey, type SearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "외주 공고 · idea-miner" };
@@ -62,6 +65,17 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
   const rows = (list.data ?? []) as unknown as (BidItemRow & { saved_bids: { bid_id: string } | null })[];
   const count = list.count ?? 0;
   const lastPage = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  // 관심 표시한 것이 정말 없는지, 다른 조건에 가려졌는지 가려서 안내한다
+  const savedCount = savedOnly && count === 0 ? ((await db().from("saved_bids").select("bid_id", { count: "exact", head: true })).count ?? 0) : null;
+  const showAll = work === "all" && status === "all";
+  const start =
+    savedCount === 0
+      ? { href: to("bids"), label: "신청할 수 있는 외주 보기" }
+      : !savedOnly && !q && !topic && count === 0
+        ? showAll
+          ? { href: to("contests"), label: "공모전부터 보기" }
+          : { href: to("bids", { work: "all", status: "all" }), label: "지난 공고까지 모두 보기" }
+        : null;
   const counts = (facets.data ?? []) as { facet: string; name: string; cnt: number }[];
   const workCount = (w: string) => counts.filter((c) => c.facet === "work" && (w === "all" || c.name === w)).reduce((s, c) => s + Number(c.cnt), 0);
   const topics = counts.filter((c) => c.facet === "topic").sort((a, b) => Number(b.cnt) - Number(a.cnt));
@@ -126,8 +140,9 @@ export default async function BidsPage({ searchParams }: { searchParams: Promise
       <ResultList
         rows={rows}
         render={(b) => <BidItem key={b.id} bid={b} saved={savedOnly || b.saved_bids !== null} now={now} showWork={work === "all"} />}
-        empty={savedOnly ? "관심 표시한 외주 공고가 없습니다." : run ? "조건에 맞는 공고가 없습니다." : "아직 수집한 공고가 없습니다."}
-        resetHref={q || topic || savedOnly ? href({ q: "", topic: "", saved: "" }) : undefined}
+        start={start && <StartExample example={START_EXAMPLES.bids} action={start} help="bids" />}
+        empty={savedOnly ? "고른 조건에 맞는 관심 공고가 없습니다." : run ? "조건에 맞는 공고가 없습니다." : "아직 수집한 공고가 없습니다."}
+        resetHref={savedOnly && !(showAll && !q && !topic) ? to("bids", { saved: 1, work: "all", status: "all" }) : q || topic ? href({ q: "", topic: "" }) : undefined}
         page={page}
         lastPage={lastPage}
         href={href}

@@ -3,6 +3,7 @@ import { ContestItem } from "@/components/contest-item";
 import { FilterSelect } from "@/components/filter-select";
 import { IntroPanel } from "@/components/intro-panel";
 import { ResultList } from "@/components/result-list";
+import { StartExample } from "@/components/start-example";
 import { Chip, ChipRow, Page, PageTitle, SearchForm } from "@/components/ui";
 import {
   ELIGIBLE_LABEL,
@@ -17,7 +18,9 @@ import {
   type Source,
 } from "@/lib/contests";
 import { db } from "@/lib/db";
+import { START_EXAMPLES } from "@/lib/examples";
 import { formatDateTime } from "@/lib/format";
+import { to } from "@/lib/routes";
 import { hrefMaker, one, pageOf, pickKey, type SearchParams } from "@/lib/search-params";
 import { ContestPlanner } from "./contest-planner";
 
@@ -150,7 +153,14 @@ export default async function ContestsPage({
       <ResultList
         rows={rows}
         render={(c) => <ContestItem key={c.id} contest={c} saved={isSaved(c)} />}
-        empty={savedOnly && savedCount === 0 ? "아직 관심 표시한 공모전이 없습니다. 목록에서 ‘☆ 관심’을 눌러 보세요." : filtered ? "조건에 맞는 공모전이 없습니다." : "접수 중인 공모전이 없습니다."}
+        start={
+          savedOnly && savedCount === 0 ? (
+            <StartExample example={START_EXAMPLES.contests} action={{ href: to("contests"), label: "신청할 수 있는 공모전 보기" }} help="contests" />
+          ) : !filtered ? (
+            <StartExample example={START_EXAMPLES.contests} action={{ href: to("topics"), label: "만들 주제부터 뽑기" }} help="contests" />
+          ) : undefined
+        }
+        empty={filtered ? "조건에 맞는 공모전이 없습니다." : "접수 중인 공모전이 없습니다."}
         resetHref={filtered ? href({ q: "", interest: "", target: "", source: "", saved: "" }) : undefined}
         page={current}
         lastPage={lastPage}

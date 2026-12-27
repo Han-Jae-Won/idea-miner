@@ -16,7 +16,11 @@ const short = (s: string) => (s.length > 24 ? `${s.slice(0, 24).trimEnd()}…` :
 
 /** 홈에서 파미가 권할 가장 먼저 할 일 하나. 미루면 못 하게 되는 일부터 고른다 */
 export function nextStep(facts: HomeFacts, todos: Todo[], tracked: Tracked): NextStep {
-  const urgent = facts.urgent.find((c) => tracked[itemKey("contest", c.id)]?.stage !== "applied");
+  const sent = (id: number) => {
+    const t = tracked[itemKey("contest", id)];
+    return t?.stage === "applied" || t?.prep?.includes("submit");
+  };
+  const urgent = facts.urgent.find((c) => !sent(c.id));
   const closing = (c: { title: string; d_day: number | null }): NextStep => ({
     say: `‘${short(c.title)}’ ${c.d_day === 0 ? "신청이 오늘 끝나요!" : `신청이 곧 끝나요 (${dDayLabel(c.d_day)}).`}`,
     action: "신청 준비하기",

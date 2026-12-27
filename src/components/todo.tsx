@@ -5,7 +5,9 @@ import { useState } from "react";
 import { trackedStore } from "@/lib/activity-store";
 import { kstToday } from "@/lib/format";
 import { addTodo, todosOf, todoStore, toggleDone, type Todo } from "@/lib/workspace-store";
+import type { PlanSource } from "@/lib/prep-plan";
 import { HelpTip } from "./help-tip";
+import { PrepSchedule, usePlans } from "./prep-schedule";
 import { FIELD, LINK, PRIMARY, SMALL, SMALL_ON } from "./ui";
 
 /** 오늘 할 일. 저장된 것을 아직 읽기 전이면 null */
@@ -32,12 +34,13 @@ export function TodoToggle({ id, text, href }: { id: string; text: string; href:
   );
 }
 
-/** 홈의 오늘 할 일: 직접 적거나, 다른 화면에서 넣은 것을 하나씩 끝낸다 */
-export function TodoList() {
+/** 홈의 오늘 할 일: 직접 적거나 다른 화면에서 넣은 것, 그리고 신청할 공고의 준비 일정을 하나씩 끝낸다 */
+export function TodoList({ starred }: { starred: PlanSource[] }) {
+  const plans = usePlans(starred);
   const todos = useTodos();
   const [text, setText] = useState("");
   const list = todos ?? [];
-  const left = list.filter((t) => !t.doneOn).length;
+  const left = list.filter((t) => !t.doneOn).length + (plans?.plans.filter((p) => p.next.due === plans.today).length ?? 0);
 
   return (
     <section id="today" aria-label="오늘 할 일" className="mt-5 rounded-xl border border-line p-4">
@@ -81,6 +84,7 @@ export function TodoList() {
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} enterKeyHint="done" aria-label="오늘 할 일 적기" placeholder="예: 신청서 첫 줄 쓰기" className={`min-w-0 flex-1 ${FIELD}`} />
         <button className={`shrink-0 ${PRIMARY}`}>추가</button>
       </form>
+      {plans && <PrepSchedule {...plans} />}
     </section>
   );
 }
